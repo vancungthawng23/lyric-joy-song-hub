@@ -5,9 +5,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LyricEditor } from '@/components/song/LyricEditor';
+import { useAuth } from '@/lib/auth';
 
 export default function Song() {
   const { id } = useParams<{ id: string }>();
+  const { isAdmin } = useAuth();
 
   const { data: song, isLoading } = useQuery({
     queryKey: ['song', id],
@@ -129,10 +132,19 @@ export default function Song() {
 
             {/* Lyrics */}
             <div className="mt-8">
-              <h2 className="text-xl font-display font-semibold mb-4">Lyrics</h2>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-display font-semibold">Lyrics</h2>
+                {isAdmin && (
+                  <LyricEditor
+                    songId={song.id}
+                    currentLyrics={song.lyrics?.[0]?.content || null}
+                    hasExistingLyrics={!!song.lyrics?.[0]?.content}
+                  />
+                )}
+              </div>
               <div className="bg-card rounded-lg p-6 border border-border/50">
                 {song.lyrics?.[0]?.content ? (
-                  <div className="lyrics-text text-foreground/90">
+                  <div className="lyrics-text text-foreground/90 whitespace-pre-wrap">
                     {song.lyrics[0].content}
                   </div>
                 ) : (

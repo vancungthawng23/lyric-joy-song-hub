@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Shield, Clock, CheckCircle, XCircle, LayoutDashboard, FileText } from 'lucide-react';
+import { Shield, Clock, CheckCircle, XCircle, LayoutDashboard, FileText, Plus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,8 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth';
 import { Navigate } from 'react-router-dom';
@@ -38,7 +40,8 @@ export default function Admin() {
   const { user, isAdmin, loading } = useAuth();
   const queryClient = useQueryClient();
   const [adminNotes, setAdminNotes] = useState<Record<string, string>>({});
-
+  const [directLyrics, setDirectLyrics] = useState<Record<string, string>>({});
+  const [showLyricsInput, setShowLyricsInput] = useState<Record<string, boolean>>({});
   // Fetch requests
   const { data: requests, isLoading } = useQuery({
     queryKey: ['admin-requests'],
@@ -76,6 +79,87 @@ export default function Admin() {
     },
     onError: (error: any) => {
       toast.error(error.message || 'Failed to update request');
+    },
+  });
+
+  // Add lyrics with new song mutation
+  const addLyricsMutation = useMutation({
+    mutationFn: async ({ 
+      requestId, 
+      artistName, 
+      songTitle, 
+      lyrics, 
+      notes 
+    }: { 
+      requestId: string; 
+      artistName: string; 
+      songTitle: string; 
+      lyrics: string; 
+      notes?: string;
+    }) => {
+      // First, check if artist exists or create one
+      let { data: existingArtist } = await supabase
+        .from('artists')
+        .select('id')
+        .ilike('name', artistName)
+        .single();
+
+      let artistId: string;
+
+      if (existingArtist) {
+        artistId = existingArtist.id;
+      } else {
+        // Create new artist
+        const { data: newArtist, error: artistError } = await supabase
+          .from('artists')
+          .insert({ name: artistName })
+          .select('id')
+          .single();
+
+        if (artistError) throw artistError;
+        artistId = newArtist.id;
+      }
+
+      // Create song
+      const { data: song, error: songError } = await supabase
+        .from('songs')
+        .insert({ title: songTitle, artist_id: artistId })
+        .select('id')
+        .single();
+
+      if (songError) throw songError;
+
+      // Add lyrics
+      const { error: lyricsError } = await supabase
+        .from('lyrics')
+        .insert({ song_id: song.id, content: lyrics });
+
+      if (lyricsError) throw lyricsError;
+
+      // Approve the request
+      const { error: requestError } = await supabase
+        .from('song_requests')
+        .update({
+          status: 'approved',
+          admin_notes: notes || 'Lyrics added directly',
+          reviewed_by: user?.id,
+          reviewed_at: new Date().toISOString(),
+        })
+        .eq('id', requestId);
+
+      if (requestError) throw requestError;
+
+      return song.id;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      toast.success('Song and lyrics added successfully!');
+      setDirectLyrics({});
+      setShowLyricsInput({});
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to add lyrics');
     },
   });
 
@@ -178,7 +262,7 @@ export default function Admin() {
                               </div>
                               <p className="text-muted-foreground mb-2">{request.artist_name}</p>
                               {request.additional_info && (
-                                <p className="text-sm text-muted-foreground/70 mb-4">
+                                <p className="text-sm text-muted-foreground/70 mb-4 whitespace-pre-wrap">
                                   {request.additional_info}
                                 </p>
                               )}
@@ -186,7 +270,7 @@ export default function Admin() {
                                 Submitted: {new Date(request.created_at).toLocaleString()}
                               </p>
                             </div>
-                            <div className="lg:w-80 space-y-4">
+                            <div className="lg:w-96 space-y-4">
                               <Textarea
                                 placeholder="Admin notes (optional)"
                                 value={adminNotes[request.id] || ''}
@@ -198,6 +282,61 @@ export default function Admin() {
                                 }
                                 className="bg-secondary/50 border-border/50"
                               />
+                              
+                              {/* Direct Lyrics Input Toggle */}
+                              <div className="space-y-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() =>
+                                    setShowLyricsInput((prev) => ({
+                                      ...prev,
+                                      [request.id]: !prev[request.id],
+                                    }))
+                                  }
+                                  className="w-full gap-2"
+                                >
+                                  <Plus className="h-4 w-4" />
+                                  {showLyricsInput[request.id] ? 'Hide Lyrics Input' : 'Add Lyrics Directly'}
+                                </Button>
+                                
+                                {showLyricsInput[request.id] && (
+                                  <div className="space-y-3 p-4 rounded-lg bg-secondary/30 border border-border/50">
+                                    <Label htmlFor={`lyrics-${request.id}`} className="text-sm font-medium">
+                                      Lyrics Content
+                                    </Label>
+                                    <Textarea
+                                      id={`lyrics-${request.id}`}
+                                      placeholder="Enter the full lyrics here..."
+                                      value={directLyrics[request.id] || ''}
+                                      onChange={(e) =>
+                                        setDirectLyrics((prev) => ({
+                                          ...prev,
+                                          [request.id]: e.target.value,
+                                        }))
+                                      }
+                                      className="min-h-[200px] bg-background/50"
+                                    />
+                                    <Button
+                                      onClick={() =>
+                                        addLyricsMutation.mutate({
+                                          requestId: request.id,
+                                          artistName: request.artist_name,
+                                          songTitle: request.song_title,
+                                          lyrics: directLyrics[request.id] || '',
+                                          notes: adminNotes[request.id],
+                                        })
+                                      }
+                                      className="w-full"
+                                      disabled={addLyricsMutation.isPending || !directLyrics[request.id]?.trim()}
+                                    >
+                                      <CheckCircle className="mr-2 h-4 w-4" />
+                                      {addLyricsMutation.isPending ? 'Adding...' : 'Add Song & Approve Request'}
+                                    </Button>
+                                  </div>
+                                )}
+                              </div>
+                              
                               <div className="flex gap-2">
                                 <Button
                                   onClick={() =>
