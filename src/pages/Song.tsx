@@ -1,11 +1,12 @@
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Music, Calendar, Disc } from 'lucide-react';
+import { ArrowLeft, Music, Calendar, Disc, Youtube } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LyricEditor } from '@/components/song/LyricEditor';
+import { YouTubeEmbed } from '@/components/song/YouTubeEmbed';
 import { useAuth } from '@/lib/auth';
 
 export default function Song() {
@@ -23,6 +24,7 @@ export default function Song() {
           cover_image_url,
           album,
           release_year,
+          youtube_url,
           artists (
             id,
             name,
@@ -130,6 +132,17 @@ export default function Song() {
               )}
             </div>
 
+            {/* YouTube Video */}
+            {song.youtube_url && (
+              <div className="mt-8">
+                <div className="flex items-center gap-2 mb-4">
+                  <Youtube className="h-5 w-5 text-red-500" />
+                  <h2 className="text-xl font-display font-semibold">Listen</h2>
+                </div>
+                <YouTubeEmbed url={song.youtube_url} title={song.title} />
+              </div>
+            )}
+
             {/* Lyrics */}
             <div className="mt-8">
               <div className="flex items-center justify-between mb-4">
@@ -138,6 +151,7 @@ export default function Song() {
                   <LyricEditor
                     songId={song.id}
                     currentLyrics={song.lyrics?.[0]?.content || null}
+                    currentYoutubeUrl={song.youtube_url || null}
                     hasExistingLyrics={!!song.lyrics?.[0]?.content}
                   />
                 )}
