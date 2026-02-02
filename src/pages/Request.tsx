@@ -25,7 +25,8 @@ import { useAuth } from '@/lib/auth';
 const requestSchema = z.object({
   artistName: z.string().trim().min(1, 'Artist name is required').max(200, 'Artist name is too long'),
   songTitle: z.string().trim().min(1, 'Song title is required').max(200, 'Song title is too long'),
-  additionalInfo: z.string().trim().max(1000, 'Additional info is too long').optional(),
+  youtubeLink: z.string().trim().url('Please enter a valid URL').optional().or(z.literal('')),
+  lyrics: z.string().trim().max(5000, 'Lyrics are too long').optional(),
 });
 
 type RequestFormData = z.infer<typeof requestSchema>;
@@ -40,7 +41,8 @@ export default function Request() {
     defaultValues: {
       artistName: '',
       songTitle: '',
-      additionalInfo: '',
+      youtubeLink: '',
+      lyrics: '',
     },
   });
 
@@ -53,13 +55,18 @@ export default function Request() {
     setIsSubmitting(true);
 
     try {
+      const additionalInfo = [
+        data.youtubeLink ? `YouTube: ${data.youtubeLink}` : '',
+        data.lyrics ? `Lyrics:\n${data.lyrics}` : '',
+      ].filter(Boolean).join('\n\n') || null;
+
       const { error } = await supabase
         .from('song_requests')
         .insert({
           user_id: user.id,
           artist_name: data.artistName,
           song_title: data.songTitle,
-          additional_info: data.additionalInfo || null,
+          additional_info: additionalInfo,
         });
 
       if (error) throw error;
@@ -160,19 +167,40 @@ export default function Request() {
 
                 <FormField
                   control={form.control}
-                  name="additionalInfo"
+                  name="youtubeLink"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Additional Information</FormLabel>
+                      <FormLabel>YouTube Link</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="e.g., https://youtube.com/watch?v=..."
+                          {...field}
+                          className="bg-secondary/50 border-border/50"
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        Optional: A link to the song on YouTube helps us find the correct version.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="lyrics"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Lyrics (if you have them)</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="Album name, year, or any other helpful details..."
-                          className="bg-secondary/50 border-border/50 min-h-[100px]"
+                          placeholder="Paste the lyrics here if you have them..."
+                          className="bg-secondary/50 border-border/50 min-h-[150px]"
                           {...field}
                         />
                       </FormControl>
                       <FormDescription>
-                        Optional: Include album name, release year, or links to help us find the song.
+                        Optional: If you already have the lyrics, paste them here to speed up the process.
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
