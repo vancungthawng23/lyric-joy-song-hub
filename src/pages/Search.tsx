@@ -1,9 +1,9 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Search as SearchIcon, Filter, X, Music } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
-import { SongCard } from '@/components/cards/SongCard';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -208,33 +208,43 @@ export default function Search() {
         </div>
 
         {/* Results */}
-        <div>
+        <div className="max-w-4xl mx-auto">
           {isLoading ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-              {Array.from({ length: 10 }).map((_, i) => (
-                <div key={i} className="space-y-3">
-                  <Skeleton className="aspect-square rounded-lg" />
-                  <Skeleton className="h-4 w-3/4" />
-                  <Skeleton className="h-3 w-1/2" />
+            <div className="space-y-2">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-4 p-3 rounded-lg bg-card">
+                  <Skeleton className="h-5 w-1/3" />
+                  <Skeleton className="h-5 w-1/2" />
                 </div>
               ))}
             </div>
           ) : mergedSongs && mergedSongs.length > 0 ? (
             <>
-              <p className="text-sm text-muted-foreground mb-6">
+              <p className="text-sm text-muted-foreground mb-4">
                 Found {mergedSongs.length} {mergedSongs.length === 1 ? 'song' : 'songs'}
               </p>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+              
+              {/* Table Header */}
+              <div className="grid grid-cols-2 gap-4 px-4 py-2 text-sm font-medium text-muted-foreground border-b border-border">
+                <span>Artist</span>
+                <span>Song</span>
+              </div>
+              
+              {/* Results List */}
+              <div className="divide-y divide-border/50">
                 {mergedSongs.map((song) => (
-                  <SongCard
+                  <Link
                     key={song.id}
-                    id={song.id}
-                    title={song.title}
-                    artistName={song.artists.name}
-                    artistId={song.artists.id}
-                    coverImageUrl={song.cover_image_url}
-                    album={song.album}
-                  />
+                    to={`/song/${song.id}`}
+                    className="grid grid-cols-2 gap-4 px-4 py-3 hover:bg-muted/50 transition-colors rounded-lg"
+                  >
+                    <span className="text-muted-foreground truncate">
+                      {song.artists.name}
+                    </span>
+                    <span className="font-medium truncate">
+                      {song.title}
+                    </span>
+                  </Link>
                 ))}
               </div>
             </>
