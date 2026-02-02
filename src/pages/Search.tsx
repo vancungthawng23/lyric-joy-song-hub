@@ -254,11 +254,16 @@ export default function Search() {
                 <Music className="w-10 h-10 text-muted-foreground" />
               </div>
               <h3 className="text-xl font-semibold mb-2">No songs found</h3>
-              <p className="text-muted-foreground">
+              <p className="text-muted-foreground mb-6">
                 {hasActiveFilters
-                  ? 'Try adjusting your search or filters'
+                  ? "Can't find what you're looking for? Request it!"
                   : 'Start by searching for a song or artist'}
               </p>
+              {hasActiveFilters && (
+                <Button asChild>
+                  <Link to="/request">Request a Song</Link>
+                </Button>
+              )}
             </div>
           )}
         </div>
