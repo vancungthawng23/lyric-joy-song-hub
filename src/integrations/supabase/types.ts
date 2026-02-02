@@ -213,6 +213,7 @@ export type Database = {
           release_year: number | null
           title: string
           updated_at: string
+          youtube_url: string | null
         }
         Insert: {
           album?: string | null
@@ -224,6 +225,7 @@ export type Database = {
           release_year?: number | null
           title: string
           updated_at?: string
+          youtube_url?: string | null
         }
         Update: {
           album?: string | null
@@ -235,6 +237,7 @@ export type Database = {
           release_year?: number | null
           title?: string
           updated_at?: string
+          youtube_url?: string | null
         }
         Relationships: [
           {

@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Edit, Save, X } from 'lucide-react';
+import { Edit, Save, X, Youtube } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Dialog,
   DialogContent,
@@ -16,26 +18,35 @@ import { toast } from 'sonner';
 interface LyricEditorProps {
   songId: string;
   currentLyrics: string | null;
+  currentYoutubeUrl: string | null;
   hasExistingLyrics: boolean;
 }
 
-export function LyricEditor({ songId, currentLyrics, hasExistingLyrics }: LyricEditorProps) {
+export function LyricEditor({ songId, currentLyrics, currentYoutubeUrl, hasExistingLyrics }: LyricEditorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [lyrics, setLyrics] = useState(currentLyrics || '');
+  const [youtubeUrl, setYoutubeUrl] = useState(currentYoutubeUrl || '');
   const queryClient = useQueryClient();
 
-  const updateLyricsMutation = useMutation({
-    mutationFn: async (newLyrics: string) => {
+  const updateMutation = useMutation({
+    mutationFn: async ({ newLyrics, newYoutubeUrl }: { newLyrics: string; newYoutubeUrl: string }) => {
+      // Update song's youtube_url
+      const { error: songError } = await supabase
+        .from('songs')
+        .update({ youtube_url: newYoutubeUrl || null })
+        .eq('id', songId);
+
+      if (songError) throw songError;
+
+      // Update or insert lyrics
       if (hasExistingLyrics) {
-        // Update existing lyrics
         const { error } = await supabase
           .from('lyrics')
           .update({ content: newLyrics })
           .eq('song_id', songId);
 
         if (error) throw error;
-      } else {
-        // Insert new lyrics
+      } else if (newLyrics.trim()) {
         const { error } = await supabase
           .from('lyrics')
           .insert({ song_id: songId, content: newLyrics });
@@ -45,24 +56,25 @@ export function LyricEditor({ songId, currentLyrics, hasExistingLyrics }: LyricE
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['song', songId] });
-      toast.success('Lyrics updated successfully');
+      toast.success('Song updated successfully');
       setIsOpen(false);
     },
     onError: (error: any) => {
-      toast.error(error.message || 'Failed to update lyrics');
+      toast.error(error.message || 'Failed to update song');
     },
   });
 
   const handleSave = () => {
-    if (!lyrics.trim()) {
+    if (!lyrics.trim() && hasExistingLyrics) {
       toast.error('Lyrics cannot be empty');
       return;
     }
-    updateLyricsMutation.mutate(lyrics);
+    updateMutation.mutate({ newLyrics: lyrics, newYoutubeUrl: youtubeUrl });
   };
 
   const handleOpen = () => {
     setLyrics(currentLyrics || '');
+    setYoutubeUrl(currentYoutubeUrl || '');
     setIsOpen(true);
   };
 
@@ -75,43 +87,64 @@ export function LyricEditor({ songId, currentLyrics, hasExistingLyrics }: LyricE
         className="gap-2"
       >
         <Edit className="h-4 w-4" />
-        {hasExistingLyrics ? 'Edit Lyrics' : 'Add Lyrics'}
+        {hasExistingLyrics ? 'Edit Song' : 'Add Content'}
       </Button>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[80vh]">
+        <DialogContent className="sm:max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {hasExistingLyrics ? 'Edit Lyrics' : 'Add Lyrics'}
+              {hasExistingLyrics ? 'Edit Song Content' : 'Add Song Content'}
             </DialogTitle>
             <DialogDescription>
-              Update the lyrics for this song. Changes will be saved to the database.
+              Update the lyrics and YouTube link for this song.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
-            <Textarea
-              value={lyrics}
-              onChange={(e) => setLyrics(e.target.value)}
-              placeholder="Enter lyrics here..."
-              className="min-h-[400px] font-mono text-sm"
-            />
+            <div className="space-y-2">
+              <Label htmlFor="youtube-url" className="flex items-center gap-2">
+                <Youtube className="h-4 w-4 text-red-500" />
+                YouTube URL
+              </Label>
+              <Input
+                id="youtube-url"
+                value={youtubeUrl}
+                onChange={(e) => setYoutubeUrl(e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=..."
+                className="font-mono text-sm"
+              />
+              <p className="text-xs text-muted-foreground">
+                Paste a YouTube video URL to embed the music player
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="lyrics">Lyrics</Label>
+              <Textarea
+                id="lyrics"
+                value={lyrics}
+                onChange={(e) => setLyrics(e.target.value)}
+                placeholder="Enter lyrics here..."
+                className="min-h-[300px] font-mono text-sm"
+              />
+            </div>
 
             <div className="flex justify-end gap-2">
               <Button
                 variant="outline"
                 onClick={() => setIsOpen(false)}
-                disabled={updateLyricsMutation.isPending}
+                disabled={updateMutation.isPending}
               >
                 <X className="mr-2 h-4 w-4" />
                 Cancel
               </Button>
               <Button
                 onClick={handleSave}
-                disabled={updateLyricsMutation.isPending}
+                disabled={updateMutation.isPending}
               >
                 <Save className="mr-2 h-4 w-4" />
-                {updateLyricsMutation.isPending ? 'Saving...' : 'Save Lyrics'}
+                {updateMutation.isPending ? 'Saving...' : 'Save Changes'}
               </Button>
             </div>
           </div>

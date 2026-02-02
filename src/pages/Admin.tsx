@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Shield, Clock, CheckCircle, XCircle, LayoutDashboard, FileText, Plus } from 'lucide-react';
+import { Shield, Clock, CheckCircle, XCircle, LayoutDashboard, FileText, Plus, Youtube } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
 import { Button } from '@/components/ui/button';
@@ -41,6 +41,7 @@ export default function Admin() {
   const queryClient = useQueryClient();
   const [adminNotes, setAdminNotes] = useState<Record<string, string>>({});
   const [directLyrics, setDirectLyrics] = useState<Record<string, string>>({});
+  const [directYoutubeUrls, setDirectYoutubeUrls] = useState<Record<string, string>>({});
   const [showLyricsInput, setShowLyricsInput] = useState<Record<string, boolean>>({});
   // Fetch requests
   const { data: requests, isLoading } = useQuery({
@@ -88,13 +89,15 @@ export default function Admin() {
       requestId, 
       artistName, 
       songTitle, 
-      lyrics, 
+      lyrics,
+      youtubeUrl,
       notes 
     }: { 
       requestId: string; 
       artistName: string; 
       songTitle: string; 
-      lyrics: string; 
+      lyrics: string;
+      youtubeUrl?: string;
       notes?: string;
     }) => {
       // First, check if artist exists or create one
@@ -120,10 +123,14 @@ export default function Admin() {
         artistId = newArtist.id;
       }
 
-      // Create song
+      // Create song with optional youtube_url
       const { data: song, error: songError } = await supabase
         .from('songs')
-        .insert({ title: songTitle, artist_id: artistId })
+        .insert({ 
+          title: songTitle, 
+          artist_id: artistId,
+          youtube_url: youtubeUrl || null
+        })
         .select('id')
         .single();
 
@@ -156,6 +163,7 @@ export default function Admin() {
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       toast.success('Song and lyrics added successfully!');
       setDirectLyrics({});
+      setDirectYoutubeUrls({});
       setShowLyricsInput({});
     },
     onError: (error: any) => {
@@ -302,21 +310,41 @@ export default function Admin() {
                                 
                                 {showLyricsInput[request.id] && (
                                   <div className="space-y-3 p-4 rounded-lg bg-secondary/30 border border-border/50">
-                                    <Label htmlFor={`lyrics-${request.id}`} className="text-sm font-medium">
-                                      Lyrics Content
-                                    </Label>
-                                    <Textarea
-                                      id={`lyrics-${request.id}`}
-                                      placeholder="Enter the full lyrics here..."
-                                      value={directLyrics[request.id] || ''}
-                                      onChange={(e) =>
-                                        setDirectLyrics((prev) => ({
-                                          ...prev,
-                                          [request.id]: e.target.value,
-                                        }))
-                                      }
-                                      className="min-h-[200px] bg-background/50"
-                                    />
+                                    <div className="space-y-2">
+                                      <Label htmlFor={`youtube-${request.id}`} className="text-sm font-medium flex items-center gap-2">
+                                        <Youtube className="h-4 w-4 text-red-500" />
+                                        YouTube URL (optional)
+                                      </Label>
+                                      <Input
+                                        id={`youtube-${request.id}`}
+                                        placeholder="https://www.youtube.com/watch?v=..."
+                                        value={directYoutubeUrls[request.id] || ''}
+                                        onChange={(e) =>
+                                          setDirectYoutubeUrls((prev) => ({
+                                            ...prev,
+                                            [request.id]: e.target.value,
+                                          }))
+                                        }
+                                        className="bg-background/50 font-mono text-sm"
+                                      />
+                                    </div>
+                                    <div className="space-y-2">
+                                      <Label htmlFor={`lyrics-${request.id}`} className="text-sm font-medium">
+                                        Lyrics Content
+                                      </Label>
+                                      <Textarea
+                                        id={`lyrics-${request.id}`}
+                                        placeholder="Enter the full lyrics here..."
+                                        value={directLyrics[request.id] || ''}
+                                        onChange={(e) =>
+                                          setDirectLyrics((prev) => ({
+                                            ...prev,
+                                            [request.id]: e.target.value,
+                                          }))
+                                        }
+                                        className="min-h-[200px] bg-background/50"
+                                      />
+                                    </div>
                                     <Button
                                       onClick={() =>
                                         addLyricsMutation.mutate({
@@ -324,6 +352,7 @@ export default function Admin() {
                                           artistName: request.artist_name,
                                           songTitle: request.song_title,
                                           lyrics: directLyrics[request.id] || '',
+                                          youtubeUrl: directYoutubeUrls[request.id],
                                           notes: adminNotes[request.id],
                                         })
                                       }
