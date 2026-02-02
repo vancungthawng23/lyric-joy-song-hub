@@ -80,9 +80,9 @@ export default function Search() {
         query = query.eq('artist_id', selectedArtist);
       }
 
-      // Apply text search
+      // Apply text search on title only (PostgREST doesn't support or filters on related tables)
       if (debouncedQuery.trim()) {
-        query = query.or(`title.ilike.%${debouncedQuery}%,artists.name.ilike.%${debouncedQuery}%`);
+        query = query.ilike('title', `%${debouncedQuery}%`);
       }
 
       query = query.order('title').limit(50);
@@ -93,6 +93,46 @@ export default function Search() {
       return data as Song[];
     },
   });
+
+  // Also search by artist name client-side when there's a query but no artist filter
+  const { data: artistMatchedSongs } = useQuery({
+    queryKey: ['search-songs-by-artist', debouncedQuery, selectedArtist],
+    queryFn: async () => {
+      if (!debouncedQuery.trim() || (selectedArtist && selectedArtist !== 'all')) {
+        return [];
+      }
+
+      const { data, error } = await supabase
+        .from('songs')
+        .select(`
+          id,
+          title,
+          cover_image_url,
+          album,
+          artists!inner (
+            id,
+            name
+          )
+        `)
+        .ilike('artists.name', `%${debouncedQuery}%`)
+        .order('title')
+        .limit(50);
+      
+      if (error) throw error;
+      return data as Song[];
+    },
+    enabled: !!debouncedQuery.trim() && (!selectedArtist || selectedArtist === 'all'),
+  });
+
+  // Merge and deduplicate results
+  const mergedSongs = useMemo(() => {
+    if (!songs) return [];
+    if (!artistMatchedSongs || artistMatchedSongs.length === 0) return songs;
+    
+    const songIds = new Set(songs.map(s => s.id));
+    const uniqueArtistMatches = artistMatchedSongs.filter(s => !songIds.has(s.id));
+    return [...songs, ...uniqueArtistMatches].sort((a, b) => a.title.localeCompare(b.title));
+  }, [songs, artistMatchedSongs]);
 
   const clearFilters = () => {
     setSearchQuery('');
@@ -179,13 +219,13 @@ export default function Search() {
                 </div>
               ))}
             </div>
-          ) : songs && songs.length > 0 ? (
+          ) : mergedSongs && mergedSongs.length > 0 ? (
             <>
               <p className="text-sm text-muted-foreground mb-6">
-                Found {songs.length} {songs.length === 1 ? 'song' : 'songs'}
+                Found {mergedSongs.length} {mergedSongs.length === 1 ? 'song' : 'songs'}
               </p>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                {songs.map((song) => (
+                {mergedSongs.map((song) => (
                   <SongCard
                     key={song.id}
                     id={song.id}
