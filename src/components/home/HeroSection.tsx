@@ -70,11 +70,11 @@ export function HeroSection() {
           {/* Stats */}
           <div className="grid grid-cols-2 gap-8 mt-16 max-w-sm mx-auto animate-fade-in" style={{ animationDelay: '0.3s' }}>
             <div className="text-center">
-              <div className="text-3xl font-display font-bold gradient-text">{stats?.songs || 0}</div>
+              <div className="text-3xl font-display font-bold gradient-text">{stats?.songs || 0}+</div>
               <div className="text-sm text-muted-foreground">Songs</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl font-display font-bold gradient-text">{stats?.artists || 0}</div>
+              <div className="text-3xl font-display font-bold gradient-text">{stats?.artists || 0}+</div>
               <div className="text-sm text-muted-foreground">Artists</div>
             </div>
           </div>
