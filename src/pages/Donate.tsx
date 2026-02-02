@@ -1,10 +1,12 @@
-import { useState } from 'react';
-import { Heart, Coffee, Zap, Crown, Loader2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Heart, Coffee, Zap, Crown, Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { Layout } from '@/components/layout/Layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 const presetAmounts = [
   { amount: 5, label: '$5', icon: Coffee, description: 'Buy us a coffee' },
@@ -14,9 +16,21 @@ const presetAmounts = [
 ];
 
 export default function Donate() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [selectedAmount, setSelectedAmount] = useState<number | null>(null);
   const [customAmount, setCustomAmount] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get('success') === 'true') {
+      toast.success('Thank you for your donation! Your support means the world to us.');
+      setSearchParams({});
+    }
+    if (searchParams.get('canceled') === 'true') {
+      toast.info('Donation canceled. Feel free to try again anytime.');
+      setSearchParams({});
+    }
+  }, [searchParams, setSearchParams]);
 
   const handleAmountSelect = (amount: number) => {
     setSelectedAmount(amount);
@@ -24,7 +38,6 @@ export default function Donate() {
   };
 
   const handleCustomAmountChange = (value: string) => {
-    // Only allow numbers and decimals
     if (/^\d*\.?\d{0,2}$/.test(value) || value === '') {
       setCustomAmount(value);
       setSelectedAmount(null);
@@ -49,10 +62,28 @@ export default function Donate() {
     setIsLoading(true);
     
     try {
-      // This will be connected to Stripe once enabled
-      toast.info('Stripe integration coming soon! Thank you for your support.');
-    } catch (error) {
-      toast.error('Something went wrong. Please try again.');
+      const { data: sessionData } = await supabase.auth.getSession();
+      
+      const response = await supabase.functions.invoke('create-donation-checkout', {
+        body: { amount: Math.round(amount * 100) },
+      });
+
+      if (response.error) {
+        throw new Error(response.error.message || 'Failed to create checkout session');
+      }
+
+      if (response.data?.url) {
+        window.location.href = response.data.url;
+      } else {
+        throw new Error('No checkout URL returned');
+      }
+    } catch (error: any) {
+      console.error('Donation error:', error);
+      if (error.message?.includes('not configured')) {
+        toast.error('Stripe is not configured yet. Please check back later!');
+      } else {
+        toast.error(error.message || 'Something went wrong. Please try again.');
+      }
     } finally {
       setIsLoading(false);
     }
