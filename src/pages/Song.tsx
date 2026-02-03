@@ -86,78 +86,82 @@ export default function Song() {
           </Link>
         </Button>
 
-        <div className="max-w-4xl mx-auto text-center">
-          {/* Song Info and Lyrics */}
-          <div>
-            <h1 className="text-4xl md:text-5xl font-display font-bold mb-4">
+        <div className="max-w-3xl mx-auto">
+          {/* Song Header */}
+          <div className="space-y-4">
+            <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">
               {song.title}
             </h1>
             
-            <Link
-              to={`/artist/${song.artists?.id}`}
-              className="inline-flex items-center gap-3 group"
-            >
-              <Avatar className="h-10 w-10 ring-2 ring-background shadow-md group-hover:ring-primary/30 transition-all">
-                <AvatarFallback className="bg-gradient-to-br from-primary/20 to-accent/20 text-primary font-semibold text-sm">
-                  {song.artists?.name?.slice(0, 2).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-              <span className="text-xl text-primary group-hover:underline">
-                {song.artists?.name}
-              </span>
-            </Link>
+            <div className="flex items-center gap-4">
+              <Link
+                to={`/artist/${song.artists?.id}`}
+                className="inline-flex items-center gap-2.5 group"
+              >
+                <Avatar className="h-9 w-9 ring-2 ring-border group-hover:ring-primary/50 transition-all">
+                  <AvatarFallback className="bg-gradient-to-br from-primary/20 to-accent/20 text-primary font-semibold text-xs">
+                    {song.artists?.name?.slice(0, 2).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="text-base font-medium text-primary group-hover:underline">
+                  {song.artists?.name}
+                </span>
+              </Link>
 
-            {/* Metadata */}
-            <div className="flex flex-wrap gap-4 mt-4 text-muted-foreground">
-              {song.album && (
-                <div className="flex items-center gap-2">
-                  <Disc className="h-4 w-4" />
-                  <span>{song.album}</span>
-                </div>
-              )}
-              {song.release_year && (
-                <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4" />
-                  <span>{song.release_year}</span>
+              {/* Metadata inline */}
+              {(song.album || song.release_year) && (
+                <div className="flex items-center gap-3 text-sm text-muted-foreground border-l border-border pl-4">
+                  {song.album && (
+                    <div className="flex items-center gap-1.5">
+                      <Disc className="h-3.5 w-3.5" />
+                      <span>{song.album}</span>
+                    </div>
+                  )}
+                  {song.release_year && (
+                    <div className="flex items-center gap-1.5">
+                      <Calendar className="h-3.5 w-3.5" />
+                      <span>{song.release_year}</span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
+          </div>
 
-            {/* YouTube Video */}
-            {song.youtube_url && (
-              <div className="mt-8">
-                <div className="flex items-center gap-2 mb-4">
-                  <Youtube className="h-5 w-5 text-red-500" />
-                  <h2 className="text-xl font-display font-semibold">Listen</h2>
-                </div>
-                <YouTubeEmbed url={song.youtube_url} title={song.title} />
-              </div>
-            )}
-
-            {/* Lyrics */}
+          {/* YouTube Video */}
+          {song.youtube_url && (
             <div className="mt-8">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-display font-semibold">Lyrics</h2>
-                {isAdmin && (
-                  <LyricEditor
-                    songId={song.id}
-                    currentLyrics={song.lyrics?.[0]?.content || null}
-                    currentYoutubeUrl={song.youtube_url || null}
-                    hasExistingLyrics={!!song.lyrics?.[0]?.content}
-                  />
-                )}
+              <div className="flex items-center gap-2 mb-4">
+                <Youtube className="h-5 w-5 text-red-500" />
+                <h2 className="text-xl font-display font-semibold">Listen</h2>
               </div>
-              <div className="bg-card rounded-lg p-6 border border-border/50">
-                {song.lyrics?.[0]?.content ? (
-                  <div className="lyrics-text text-foreground/90 whitespace-pre-wrap">
-                    {song.lyrics[0].content}
-                  </div>
-                ) : (
-                  <p className="text-muted-foreground text-center py-8">
-                    Lyrics not available yet. Check back soon!
-                  </p>
-                )}
-              </div>
+              <YouTubeEmbed url={song.youtube_url} title={song.title} />
+            </div>
+          )}
+
+          {/* Lyrics */}
+          <div className="mt-8">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-display font-semibold">Lyrics</h2>
+              {isAdmin && (
+                <LyricEditor
+                  songId={song.id}
+                  currentLyrics={song.lyrics?.[0]?.content || null}
+                  currentYoutubeUrl={song.youtube_url || null}
+                  hasExistingLyrics={!!song.lyrics?.[0]?.content}
+                />
+              )}
+            </div>
+            <div className="bg-card rounded-lg p-6 border border-border/50">
+              {song.lyrics?.[0]?.content ? (
+                <div className="lyrics-text text-foreground/90 whitespace-pre-wrap">
+                  {song.lyrics[0].content}
+                </div>
+              ) : (
+                <p className="text-muted-foreground text-center py-8">
+                  Lyrics not available yet. Check back soon!
+                </p>
+              )}
             </div>
           </div>
         </div>
