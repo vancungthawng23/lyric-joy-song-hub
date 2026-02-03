@@ -1,6 +1,7 @@
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Music, Calendar, Disc, Youtube } from 'lucide-react';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
 import { Button } from '@/components/ui/button';
@@ -111,9 +112,21 @@ export default function Song() {
             
             <Link
               to={`/artist/${song.artists?.id}`}
-              className="text-xl text-primary hover:underline"
+              className="inline-flex items-center gap-3 group"
             >
-              {song.artists?.name}
+              <Avatar className="h-10 w-10 ring-2 ring-background shadow-md group-hover:ring-primary/30 transition-all">
+                <AvatarImage 
+                  src={song.artists?.image_url || undefined} 
+                  alt={song.artists?.name}
+                  className="object-cover"
+                />
+                <AvatarFallback className="bg-gradient-to-br from-primary/20 to-accent/20 text-primary font-semibold text-sm">
+                  {song.artists?.name?.slice(0, 2).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <span className="text-xl text-primary group-hover:underline">
+                {song.artists?.name}
+              </span>
             </Link>
 
             {/* Metadata */}
