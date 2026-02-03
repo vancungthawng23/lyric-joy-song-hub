@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, Music, Plus, X, Youtube, Disc, Calendar, Trash2 } from 'lucide-react';
+import { Search, Music, Plus, X, Youtube, Disc, Calendar, Trash2, UserPlus, Camera, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -35,6 +35,7 @@ interface Artist {
   id: string;
   name: string;
   image_url: string | null;
+  bio?: string | null;
 }
 
 interface Song {
@@ -48,11 +49,15 @@ interface Song {
 export default function ManageSongs() {
   const { user, isAdmin, loading } = useAuth();
   const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [artistSearch, setArtistSearch] = useState('');
   const [selectedArtist, setSelectedArtist] = useState<Artist | null>(null);
   const [isAddSongOpen, setIsAddSongOpen] = useState(false);
+  const [isAddArtistOpen, setIsAddArtistOpen] = useState(false);
+  const [isEditArtistOpen, setIsEditArtistOpen] = useState(false);
   const [songToDelete, setSongToDelete] = useState<Song | null>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   
   // New song form state
   const [newSong, setNewSong] = useState({
@@ -61,6 +66,13 @@ export default function ManageSongs() {
     release_year: '',
     youtube_url: '',
     lyrics: '',
+  });
+
+  // New artist form state
+  const [newArtist, setNewArtist] = useState({
+    name: '',
+    bio: '',
+    image: null as File | null,
   });
 
   // Search artists
@@ -162,6 +174,103 @@ export default function ManageSongs() {
     },
   });
 
+  // Add artist mutation
+  const addArtistMutation = useMutation({
+    mutationFn: async () => {
+      let imageUrl: string | null = null;
+
+      // Upload image if provided
+      if (newArtist.image) {
+        const fileExt = newArtist.image.name.split('.').pop();
+        const fileName = `${crypto.randomUUID()}.${fileExt}`;
+        
+        const { error: uploadError } = await supabase.storage
+          .from('artist-images')
+          .upload(fileName, newArtist.image);
+
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('artist-images')
+          .getPublicUrl(fileName);
+        
+        imageUrl = publicUrl;
+      }
+
+      const { data, error } = await supabase
+        .from('artists')
+        .insert({
+          name: newArtist.name,
+          bio: newArtist.bio || null,
+          image_url: imageUrl,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['search-artists-admin'] });
+      toast.success('Artist added successfully!');
+      setIsAddArtistOpen(false);
+      setNewArtist({ name: '', bio: '', image: null });
+      setSelectedArtist(data);
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to add artist');
+    },
+  });
+
+  // Update artist image mutation
+  const updateArtistImageMutation = useMutation({
+    mutationFn: async (file: File) => {
+      if (!selectedArtist) throw new Error('No artist selected');
+
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${selectedArtist.id}.${fileExt}`;
+
+      // Delete old image if exists
+      if (selectedArtist.image_url) {
+        const oldPath = selectedArtist.image_url.split('/').pop();
+        if (oldPath) {
+          await supabase.storage.from('artist-images').remove([oldPath]);
+        }
+      }
+
+      const { error: uploadError } = await supabase.storage
+        .from('artist-images')
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('artist-images')
+        .getPublicUrl(fileName);
+
+      // Update artist record
+      const { error: updateError } = await supabase
+        .from('artists')
+        .update({ image_url: `${publicUrl}?t=${Date.now()}` })
+        .eq('id', selectedArtist.id);
+
+      if (updateError) throw updateError;
+
+      return publicUrl;
+    },
+    onSuccess: (publicUrl) => {
+      setSelectedArtist(prev => prev ? { ...prev, image_url: `${publicUrl}?t=${Date.now()}` } : null);
+      queryClient.invalidateQueries({ queryKey: ['search-artists-admin'] });
+      queryClient.invalidateQueries({ queryKey: ['artist', selectedArtist?.id] });
+      toast.success('Artist photo updated!');
+      setIsUploadingImage(false);
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to update photo');
+      setIsUploadingImage(false);
+    },
+  });
+
   const handleSelectArtist = (artist: Artist) => {
     setSelectedArtist(artist);
     setArtistSearch('');
@@ -173,6 +282,32 @@ export default function ManageSongs() {
       return;
     }
     addSongMutation.mutate();
+  };
+
+  const handleAddArtist = () => {
+    if (!newArtist.name.trim()) {
+      toast.error('Artist name is required');
+      return;
+    }
+    addArtistMutation.mutate();
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be less than 5MB');
+      return;
+    }
+
+    setIsUploadingImage(true);
+    updateArtistImageMutation.mutate(file);
   };
 
   if (loading) {
@@ -204,9 +339,15 @@ export default function ManageSongs() {
               <p className="text-muted-foreground">Add and manage songs for artists</p>
             </div>
           </div>
-          <Button variant="outline" asChild>
-            <Link to="/admin">Back to Dashboard</Link>
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={() => setIsAddArtistOpen(true)} className="gap-2">
+              <UserPlus className="h-4 w-4" />
+              Add Artist
+            </Button>
+            <Button variant="outline" asChild>
+              <Link to="/admin">Back to Dashboard</Link>
+            </Button>
+          </div>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-8">
@@ -268,14 +409,35 @@ export default function ManageSongs() {
                 <div className="mt-6 p-4 rounded-lg bg-primary/10 border border-primary/20">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <Avatar className="h-12 w-12 ring-2 ring-primary/30">
-                        <AvatarFallback className="bg-primary/20 text-primary font-semibold">
-                          {selectedArtist.name.slice(0, 2).toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
+                      <div className="relative group">
+                        <Avatar className="h-16 w-16 ring-2 ring-primary/30">
+                          <AvatarImage src={selectedArtist.image_url || undefined} alt={selectedArtist.name} />
+                          <AvatarFallback className="bg-primary/20 text-primary font-semibold text-lg">
+                            {selectedArtist.name.slice(0, 2).toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        <button
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={isUploadingImage}
+                          className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                        >
+                          {isUploadingImage ? (
+                            <Loader2 className="h-5 w-5 text-white animate-spin" />
+                          ) : (
+                            <Camera className="h-5 w-5 text-white" />
+                          )}
+                        </button>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageUpload}
+                          className="hidden"
+                        />
+                      </div>
                       <div>
                         <p className="font-semibold">{selectedArtist.name}</p>
-                        <p className="text-sm text-muted-foreground">Selected Artist</p>
+                        <p className="text-sm text-muted-foreground">Hover photo to change</p>
                       </div>
                     </div>
                     <Button
@@ -482,6 +644,92 @@ export default function ManageSongs() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        {/* Add Artist Dialog */}
+        <Dialog open={isAddArtistOpen} onOpenChange={setIsAddArtistOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <UserPlus className="h-5 w-5" />
+                Add New Artist
+              </DialogTitle>
+              <DialogDescription>
+                Create a new artist to add songs to
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="artist-name">Artist Name *</Label>
+                <Input
+                  id="artist-name"
+                  placeholder="Enter artist name"
+                  value={newArtist.name}
+                  onChange={(e) => setNewArtist({ ...newArtist, name: e.target.value })}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="artist-bio">Bio</Label>
+                <Textarea
+                  id="artist-bio"
+                  placeholder="Enter artist bio (optional)"
+                  value={newArtist.bio}
+                  onChange={(e) => setNewArtist({ ...newArtist, bio: e.target.value })}
+                  className="min-h-[100px]"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Artist Photo</Label>
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-16 w-16">
+                    {newArtist.image ? (
+                      <AvatarImage src={URL.createObjectURL(newArtist.image)} alt="Preview" />
+                    ) : (
+                      <AvatarFallback className="bg-primary/20 text-primary">
+                        {newArtist.name ? newArtist.name.slice(0, 2).toUpperCase() : '??'}
+                      </AvatarFallback>
+                    )}
+                  </Avatar>
+                  <div className="flex-1">
+                    <Input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          if (file.size > 5 * 1024 * 1024) {
+                            toast.error('Image must be less than 5MB');
+                            return;
+                          }
+                          setNewArtist({ ...newArtist, image: file });
+                        }
+                      }}
+                      className="text-sm"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">Max 5MB, JPG/PNG</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-4">
+                <Button variant="outline" onClick={() => {
+                  setIsAddArtistOpen(false);
+                  setNewArtist({ name: '', bio: '', image: null });
+                }}>
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleAddArtist}
+                  disabled={addArtistMutation.isPending || !newArtist.name.trim()}
+                >
+                  {addArtistMutation.isPending ? 'Adding...' : 'Add Artist'}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </Layout>
   );
