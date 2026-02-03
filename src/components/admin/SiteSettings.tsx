@@ -6,15 +6,25 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Save, Globe, Image, Upload, X, Loader2 } from 'lucide-react';
+import { Save, Globe, Upload, X, Loader2, Circle, Square, RectangleHorizontal } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface SiteSettings {
   id: string;
   site_title: string;
   logo_url: string | null;
+  logo_shape: string;
 }
 
+type LogoShape = 'circle' | 'rounded' | 'square';
+
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
+
+const shapeOptions: { value: LogoShape; label: string; icon: React.ReactNode; className: string }[] = [
+  { value: 'circle', label: 'Circle', icon: <Circle className="h-4 w-4" />, className: 'rounded-full' },
+  { value: 'rounded', label: 'Rounded', icon: <RectangleHorizontal className="h-4 w-4" />, className: 'rounded-lg' },
+  { value: 'square', label: 'Square', icon: <Square className="h-4 w-4" />, className: 'rounded-none' },
+];
 
 export function SiteSettings() {
   const { toast } = useToast();
@@ -22,6 +32,7 @@ export function SiteSettings() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [siteTitle, setSiteTitle] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
+  const [logoShape, setLogoShape] = useState<LogoShape>('rounded');
   const [isUploading, setIsUploading] = useState(false);
 
   const { data: settings, isLoading } = useQuery({
@@ -40,6 +51,7 @@ export function SiteSettings() {
     if (settings) {
       setSiteTitle(settings.site_title);
       setLogoUrl(settings.logo_url || '');
+      setLogoShape((settings.logo_shape as LogoShape) || 'rounded');
     }
   }, [settings]);
 
@@ -117,6 +129,7 @@ export function SiteSettings() {
         .update({
           site_title: siteTitle,
           logo_url: logoUrl || null,
+          logo_shape: logoShape,
         })
         .eq('id', settings.id);
       if (error) throw error;
@@ -147,6 +160,10 @@ export function SiteSettings() {
       return;
     }
     updateMutation.mutate();
+  };
+
+  const getShapeClass = (shape: LogoShape) => {
+    return shapeOptions.find(s => s.value === shape)?.className || 'rounded-lg';
   };
 
   if (isLoading) {
@@ -189,39 +206,64 @@ export function SiteSettings() {
           </p>
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-4">
           <Label>Logo</Label>
           
-          {/* Current Logo Preview */}
-          {logoUrl && (
-            <div className="flex items-center gap-4 p-4 rounded-lg bg-muted/50 border">
-              <div className="w-16 h-16 rounded-lg overflow-hidden bg-primary/20 flex items-center justify-center shrink-0">
+          {/* Logo Preview with Shape */}
+          <div className="flex flex-col items-center gap-4 p-6 rounded-lg bg-muted/50 border">
+            <div 
+              className={cn(
+                "w-24 h-24 overflow-hidden bg-primary/20 flex items-center justify-center transition-all duration-300 border-2 border-dashed border-primary/30",
+                getShapeClass(logoShape)
+              )}
+            >
+              {logoUrl ? (
                 <img
                   src={logoUrl}
                   alt="Logo preview"
-                  className="w-full h-full object-contain"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                  }}
+                  className="w-full h-full object-cover"
                 />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-medium truncate">{siteTitle || 'Site Title'}</p>
-                <p className="text-xs text-muted-foreground truncate">{logoUrl}</p>
-              </div>
+              ) : (
+                <Upload className="w-8 h-8 text-primary/50" />
+              )}
+            </div>
+            <p className="font-display text-xl font-bold">{siteTitle || 'Site Title'}</p>
+            
+            {logoUrl && (
               <Button
                 variant="ghost"
-                size="icon"
+                size="sm"
                 onClick={removeLogo}
-                className="shrink-0 text-destructive hover:text-destructive"
+                className="text-destructive hover:text-destructive"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4 mr-1" />
+                Remove Logo
               </Button>
-            </div>
-          )}
+            )}
+          </div>
 
-          {/* Upload Area */}
-          <div className="flex flex-col sm:flex-row gap-3">
+          {/* Shape Selector */}
+          <div className="space-y-2">
+            <Label>Logo Shape</Label>
+            <div className="flex gap-2">
+              {shapeOptions.map((option) => (
+                <Button
+                  key={option.value}
+                  type="button"
+                  variant={logoShape === option.value ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setLogoShape(option.value)}
+                  className="flex-1 gap-2"
+                >
+                  {option.icon}
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          {/* Upload Button */}
+          <div className="space-y-3">
             <input
               ref={fileInputRef}
               type="file"
@@ -234,7 +276,7 @@ export function SiteSettings() {
               variant="outline"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="flex-1"
+              className="w-full"
             >
               {isUploading ? (
                 <>
@@ -244,30 +286,27 @@ export function SiteSettings() {
               ) : (
                 <>
                   <Upload className="h-4 w-4 mr-2" />
-                  Upload Logo
+                  Upload Logo Image
                 </>
               )}
             </Button>
-          </div>
 
-          {/* Or use URL */}
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t" />
+            {/* Or use URL */}
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-card px-2 text-muted-foreground">Or enter URL</span>
+              </div>
             </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-card px-2 text-muted-foreground">Or enter URL</span>
-            </div>
-          </div>
 
-          <Input
-            value={logoUrl}
-            onChange={(e) => setLogoUrl(e.target.value)}
-            placeholder="https://example.com/logo.png"
-          />
-          <p className="text-xs text-muted-foreground">
-            Leave empty to use the default music icon
-          </p>
+            <Input
+              value={logoUrl}
+              onChange={(e) => setLogoUrl(e.target.value)}
+              placeholder="https://example.com/logo.png"
+            />
+          </div>
         </div>
 
         <Button

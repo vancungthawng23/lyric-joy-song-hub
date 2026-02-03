@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/integrations/supabase/client';
+import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +21,14 @@ const navLinks = [
   { to: '/donate', label: 'Donate', icon: Heart },
 ];
 
+const getShapeClass = (shape: string | undefined) => {
+  switch (shape) {
+    case 'circle': return 'rounded-full';
+    case 'square': return 'rounded-none';
+    default: return 'rounded-lg';
+  }
+};
+
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
@@ -30,7 +39,7 @@ export function Navbar() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('site_settings')
-        .select('site_title, logo_url')
+        .select('site_title, logo_url, logo_shape')
         .single();
       if (error) return null;
       return data;
@@ -40,6 +49,7 @@ export function Navbar() {
 
   const siteTitle = siteSettings?.site_title || 'Vakok Lyric';
   const logoUrl = siteSettings?.logo_url;
+  const logoShape = siteSettings?.logo_shape;
 
   const isActive = (path: string) => location.pathname === path;
 
@@ -49,9 +59,12 @@ export function Navbar() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 group">
-            <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center group-hover:bg-primary/30 transition-colors overflow-hidden">
+            <div className={cn(
+              "w-10 h-10 bg-primary/20 flex items-center justify-center group-hover:bg-primary/30 transition-colors overflow-hidden",
+              getShapeClass(logoShape)
+            )}>
               {logoUrl ? (
-                <img src={logoUrl} alt={siteTitle} className="w-full h-full object-contain" />
+                <img src={logoUrl} alt={siteTitle} className="w-full h-full object-cover" />
               ) : (
                 <Music className="w-5 h-5 text-primary" />
               )}
