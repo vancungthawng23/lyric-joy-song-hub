@@ -185,8 +185,61 @@ export default function Search() {
 
         {/* Search and Filters */}
         <div className="max-w-4xl mx-auto mb-8">
-          <div className="flex flex-col md:flex-row gap-4">
-            {/* Search Input */}
+          {/* Mobile: Combined search with inline filter */}
+          <div className="md:hidden">
+            <div className="relative flex items-center gap-2">
+              <div className="relative flex-1">
+                <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input
+                  type="text"
+                  placeholder="Search songs..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-12 pr-32 h-12 text-base bg-card border-border/50 focus:border-primary"
+                />
+                {/* Inline filter dropdown */}
+                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery('')}
+                      className="p-1 text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                  <Select value={selectedArtist} onValueChange={handleArtistChange}>
+                    <SelectTrigger className="h-8 w-auto gap-1 border-0 bg-muted/50 hover:bg-muted px-2 text-xs">
+                      <Filter className="h-3 w-3" />
+                      <SelectValue placeholder="All" />
+                    </SelectTrigger>
+                    <SelectContent 
+                      className="min-w-[180px]"
+                      position="popper"
+                      sideOffset={4}
+                    >
+                      <SelectItem value="all">All Artists</SelectItem>
+                      {artists?.map((artist) => (
+                        <SelectItem key={artist.id} value={artist.id}>
+                          {artist.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={clearFilters}
+                className={`h-12 w-12 shrink-0 ${hasActiveFilters ? 'visible' : 'invisible'}`}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+
+          {/* Desktop: Separate search and filter */}
+          <div className="hidden md:flex flex-row gap-4">
             <div className="relative flex-1">
               <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
@@ -206,10 +259,9 @@ export default function Search() {
               )}
             </div>
 
-            {/* Artist Filter */}
-            <div className="flex gap-4 md:w-[280px]">
+            <div className="flex gap-4 w-[280px]">
               <Select value={selectedArtist} onValueChange={handleArtistChange}>
-                <SelectTrigger className="w-full md:w-[200px] h-12 bg-card border-border/50">
+                <SelectTrigger className="w-[200px] h-12 bg-card border-border/50">
                   <Filter className="h-4 w-4 mr-2 text-muted-foreground" />
                   <SelectValue placeholder="All Artists" />
                 </SelectTrigger>
