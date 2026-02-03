@@ -708,7 +708,7 @@ export default function ManageSongs() {
                       }}
                       className="text-sm"
                     />
-                    <p className="text-xs text-muted-foreground mt-1">Max 5MB, JPG/PNG</p>
+                    <p className="text-xs text-muted-foreground mt-1">Max 5MB, any image format</p>
                   </div>
                 </div>
               </div>
