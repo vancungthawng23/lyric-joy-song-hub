@@ -1,8 +1,10 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Music, Search, Heart, Menu, X, User, LogOut, Shield } from 'lucide-react';
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
+import { supabase } from '@/integrations/supabase/client';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +25,22 @@ export function Navbar() {
   const location = useLocation();
   const { user, isAdmin, signInWithGoogle, signOut, loading } = useAuth();
 
+  const { data: siteSettings } = useQuery({
+    queryKey: ['site-settings'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('site_settings')
+        .select('site_title, logo_url')
+        .single();
+      if (error) return null;
+      return data;
+    },
+    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+  });
+
+  const siteTitle = siteSettings?.site_title || 'Vakok Lyric';
+  const logoUrl = siteSettings?.logo_url;
+
   const isActive = (path: string) => location.pathname === path;
 
   return (
@@ -31,11 +49,15 @@ export function Navbar() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 group">
-            <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center group-hover:bg-primary/30 transition-colors">
-              <Music className="w-5 h-5 text-primary" />
+            <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center group-hover:bg-primary/30 transition-colors overflow-hidden">
+              {logoUrl ? (
+                <img src={logoUrl} alt={siteTitle} className="w-full h-full object-contain" />
+              ) : (
+                <Music className="w-5 h-5 text-primary" />
+              )}
             </div>
             <span className="font-display text-xl font-bold gradient-text">
-              Vakok Lyric
+              {siteTitle}
             </span>
           </Link>
 
