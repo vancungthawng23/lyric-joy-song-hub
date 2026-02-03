@@ -346,16 +346,15 @@ export default function ManageSongs() {
               <p className="text-sm sm:text-base text-muted-foreground">Add and manage songs for artists</p>
             </div>
           </div>
-          <div className="flex gap-2">
-            <Button onClick={() => setIsAddArtistOpen(true)} className="gap-2 flex-1 sm:flex-none">
+          <div className="flex gap-2 shrink-0">
+            <Button onClick={() => setIsAddArtistOpen(true)} size="sm" className="gap-2">
               <UserPlus className="h-4 w-4" />
-              <span className="hidden xs:inline">Add Artist</span>
-              <span className="xs:hidden">Artist</span>
+              <span className="hidden sm:inline">Add Artist</span>
             </Button>
-            <Button variant="outline" asChild className="flex-1 sm:flex-none">
-              <Link to="/admin">
-                <span className="hidden xs:inline">Back to Dashboard</span>
-                <span className="xs:hidden">Dashboard</span>
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/admin" className="gap-2">
+                <span className="hidden sm:inline">Dashboard</span>
+                <span className="sm:hidden">Back</span>
               </Link>
             </Button>
           </div>
