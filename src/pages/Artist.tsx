@@ -54,12 +54,35 @@ export default function Artist() {
     return (
       <Layout>
         <div className="container mx-auto px-4 py-12">
-          <Skeleton className="h-8 w-32 mb-8" />
-          <div className="flex items-center gap-4 mb-12">
-            <Skeleton className="w-16 h-16 rounded-full" />
+          {/* Back button skeleton - matches actual button */}
+          <Skeleton className="h-10 w-36 mb-8 rounded-md" />
+          
+          {/* Artist header skeleton - matches actual layout */}
+          <div className="flex items-center gap-4 mb-8 pb-8 border-b border-border/50">
+            <Skeleton className="h-16 w-16 rounded-full" />
             <div className="space-y-2">
               <Skeleton className="h-8 w-48" />
-              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-4 w-20" />
+            </div>
+          </div>
+
+          {/* Songs section skeleton */}
+          <div>
+            <Skeleton className="h-7 w-16 mb-4" />
+            <div className="space-y-2">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-4 p-4 rounded-xl bg-card/50">
+                  <Skeleton className="h-12 w-12 rounded-lg flex-shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-5 w-1/3" />
+                    <Skeleton className="h-4 w-1/4" />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="h-8 w-8 rounded-full" />
+                    <Skeleton className="h-10 w-10 rounded-full" />
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
