@@ -287,32 +287,34 @@ export default function Admin() {
 
   return (
     <Layout>
-      <div className="container mx-auto px-4 py-12">
+      <div className="container mx-auto px-4 py-8 sm:py-12 overflow-x-hidden">
         {/* Header */}
-        <div className="flex items-center gap-3 mb-8">
-          <div className="w-12 h-12 rounded-lg bg-primary/20 flex items-center justify-center">
-            <Shield className="w-6 h-6 text-primary" />
+        <div className="flex items-center gap-3 mb-6 sm:mb-8">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-primary/20 flex items-center justify-center shrink-0">
+            <Shield className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
           </div>
-          <div>
-            <h1 className="text-3xl font-display font-bold">Admin Dashboard</h1>
-            <p className="text-muted-foreground">Overview and content management</p>
+          <div className="min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-display font-bold truncate">Admin Dashboard</h1>
+            <p className="text-sm sm:text-base text-muted-foreground">Overview and management</p>
           </div>
         </div>
 
         {/* Main Tabs */}
         <Tabs defaultValue="overview" className="w-full">
-          <div className="flex items-center justify-between mb-6">
-            <TabsList>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <TabsList className="w-full sm:w-auto overflow-x-auto">
               <TabsTrigger value="overview" className="flex items-center gap-2">
                 <LayoutDashboard className="h-4 w-4" />
-                Overview
+                <span className="hidden xs:inline">Overview</span>
+                <span className="xs:hidden">Stats</span>
               </TabsTrigger>
               <TabsTrigger value="requests" className="flex items-center gap-2">
                 <FileText className="h-4 w-4" />
-                Requests ({pendingRequests.length} pending)
+                <span className="hidden xs:inline">Requests ({pendingRequests.length})</span>
+                <span className="xs:hidden">{pendingRequests.length}</span>
               </TabsTrigger>
             </TabsList>
-            <Button asChild variant="outline" className="gap-2">
+            <Button asChild variant="outline" className="gap-2 w-full sm:w-auto">
               <Link to="/admin/songs">
                 <Music className="h-4 w-4" />
                 Manage Songs
@@ -359,18 +361,18 @@ export default function Admin() {
                   <div className="space-y-4">
                     {pendingRequests.map((request) => (
                       <Card key={request.id} className="border-border/50 bg-card/50">
-                        <CardContent className="p-6">
-                          <div className="flex flex-col lg:flex-row gap-6">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-3 mb-2">
-                                <h3 className="font-semibold text-lg">{request.song_title}</h3>
+                        <CardContent className="p-4 sm:p-6">
+                          <div className="flex flex-col gap-4 sm:gap-6">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-2">
+                                <h3 className="font-semibold text-base sm:text-lg break-words">{request.song_title}</h3>
                                 <Badge className={statusConfig[request.status].color}>
                                   {statusConfig[request.status].label}
                                 </Badge>
                               </div>
-                              <p className="text-muted-foreground mb-2">{request.artist_name}</p>
+                              <p className="text-muted-foreground mb-2 break-words">{request.artist_name}</p>
                               {request.additional_info && (
-                                <p className="text-sm text-muted-foreground/70 mb-4 whitespace-pre-wrap">
+                                <p className="text-sm text-muted-foreground/70 mb-4 whitespace-pre-wrap break-words">
                                   {request.additional_info}
                                 </p>
                               )}
@@ -378,7 +380,7 @@ export default function Admin() {
                                 Submitted: {new Date(request.created_at).toLocaleString()}
                               </p>
                             </div>
-                            <div className="lg:w-96 space-y-4">
+                            <div className="w-full space-y-4">
                               <Textarea
                                 placeholder="Admin notes (optional)"
                                 value={adminNotes[request.id] || ''}
