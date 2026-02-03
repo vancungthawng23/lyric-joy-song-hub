@@ -189,13 +189,13 @@ export default function Search() {
           <div className="md:hidden">
             <div className="relative flex items-center gap-2">
               <div className="relative flex-1">
-                <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-6 w-6 text-muted-foreground" />
                 <Input
                   type="text"
                   placeholder="Search songs..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-12 pr-32 h-12 text-base bg-card border-border/50 focus:border-primary"
+                  className="pl-12 pr-32 h-14 text-lg bg-card border-border/50 focus:border-primary"
                 />
                 {/* Inline filter dropdown */}
                 <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -231,7 +231,7 @@ export default function Search() {
                 variant="outline"
                 size="icon"
                 onClick={clearFilters}
-                className={`h-12 w-12 shrink-0 ${hasActiveFilters ? 'visible' : 'invisible'}`}
+                className={`h-14 w-14 shrink-0 ${hasActiveFilters ? 'visible' : 'invisible'}`}
               >
                 <X className="h-4 w-4" />
               </Button>
