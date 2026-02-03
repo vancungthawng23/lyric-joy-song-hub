@@ -296,8 +296,14 @@ export default function ManageSongs() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
+    // Check for browser-compatible image formats
+    const supportedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
+    if (!supportedTypes.includes(file.type)) {
+      if (file.name.toLowerCase().endsWith('.heic') || file.name.toLowerCase().endsWith('.heif')) {
+        toast.error('HEIC/HEIF files are not supported by browsers. Please convert to JPG or PNG first.');
+      } else {
+        toast.error('Please use JPG, PNG, GIF, or WebP format');
+      }
       return;
     }
 
@@ -695,10 +701,19 @@ export default function ManageSongs() {
                   <div className="flex-1">
                     <Input
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (file) {
+                          const supportedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
+                          if (!supportedTypes.includes(file.type)) {
+                            if (file.name.toLowerCase().endsWith('.heic') || file.name.toLowerCase().endsWith('.heif')) {
+                              toast.error('HEIC/HEIF files are not supported by browsers. Please convert to JPG or PNG first.');
+                            } else {
+                              toast.error('Please use JPG, PNG, GIF, or WebP format');
+                            }
+                            return;
+                          }
                           if (file.size > 5 * 1024 * 1024) {
                             toast.error('Image must be less than 5MB');
                             return;
@@ -708,7 +723,7 @@ export default function ManageSongs() {
                       }}
                       className="text-sm"
                     />
-                    <p className="text-xs text-muted-foreground mt-1">Max 5MB, any image format</p>
+                    <p className="text-xs text-muted-foreground mt-1">Max 5MB • JPG, PNG, GIF, WebP</p>
                   </div>
                 </div>
               </div>
