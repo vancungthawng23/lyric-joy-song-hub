@@ -30,6 +30,7 @@ import {
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth';
 import { Navigate, Link } from 'react-router-dom';
+import { AllArtistsList } from '@/components/admin/AllArtistsList';
 
 interface Artist {
   id: string;
@@ -547,6 +548,9 @@ export default function ManageSongs() {
             </CardContent>
           </Card>
         </div>
+
+        {/* All Artists Section */}
+        <AllArtistsList />
 
         {/* Add Song Dialog */}
         <Dialog open={isAddSongOpen} onOpenChange={setIsAddSongOpen}>
