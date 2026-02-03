@@ -213,7 +213,11 @@ export default function Search() {
                   <Filter className="h-4 w-4 mr-2 text-muted-foreground" />
                   <SelectValue placeholder="All Artists" />
                 </SelectTrigger>
-                <SelectContent className="w-[var(--radix-select-trigger-width)]">
+                <SelectContent 
+                  className="w-[var(--radix-select-trigger-width)]"
+                  position="popper"
+                  sideOffset={4}
+                >
                   <SelectItem value="all">All Artists</SelectItem>
                   {artists?.map((artist) => (
                     <SelectItem key={artist.id} value={artist.id}>
