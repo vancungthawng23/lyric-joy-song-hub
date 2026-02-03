@@ -58,9 +58,96 @@ export default function Admin() {
     enabled: isAdmin,
   });
 
-  // Update request mutation
+  // Helper function to parse additional_info for YouTube URL and lyrics
+  const parseAdditionalInfo = (additionalInfo: string | null) => {
+    if (!additionalInfo) return { youtubeUrl: null, lyrics: null };
+    
+    let youtubeUrl: string | null = null;
+    let lyrics: string | null = null;
+    
+    // Extract YouTube URL
+    const youtubeMatch = additionalInfo.match(/YouTube:\s*(https?:\/\/[^\s\n]+)/i);
+    if (youtubeMatch) {
+      youtubeUrl = youtubeMatch[1];
+    }
+    
+    // Extract lyrics (everything after "Lyrics:" label)
+    const lyricsMatch = additionalInfo.match(/Lyrics:\s*([\s\S]+)/i);
+    if (lyricsMatch) {
+      lyrics = lyricsMatch[1].trim();
+    }
+    
+    return { youtubeUrl, lyrics };
+  };
+
+  // Update request mutation - now creates artist/song/lyrics on approval
   const updateRequestMutation = useMutation({
-    mutationFn: async ({ id, status, notes }: { id: string; status: 'approved' | 'rejected'; notes?: string }) => {
+    mutationFn: async ({ 
+      id, 
+      status, 
+      notes,
+      artistName,
+      songTitle,
+      additionalInfo
+    }: { 
+      id: string; 
+      status: 'approved' | 'rejected'; 
+      notes?: string;
+      artistName?: string;
+      songTitle?: string;
+      additionalInfo?: string | null;
+    }) => {
+      // If approving, create artist/song/lyrics
+      if (status === 'approved' && artistName && songTitle) {
+        const { youtubeUrl, lyrics } = parseAdditionalInfo(additionalInfo || null);
+        
+        // Check if artist exists or create one
+        let { data: existingArtist } = await supabase
+          .from('artists')
+          .select('id')
+          .ilike('name', artistName)
+          .single();
+
+        let artistId: string;
+
+        if (existingArtist) {
+          artistId = existingArtist.id;
+        } else {
+          // Create new artist
+          const { data: newArtist, error: artistError } = await supabase
+            .from('artists')
+            .insert({ name: artistName })
+            .select('id')
+            .single();
+
+          if (artistError) throw artistError;
+          artistId = newArtist.id;
+        }
+
+        // Create song
+        const { data: song, error: songError } = await supabase
+          .from('songs')
+          .insert({ 
+            title: songTitle, 
+            artist_id: artistId,
+            youtube_url: youtubeUrl
+          })
+          .select('id')
+          .single();
+
+        if (songError) throw songError;
+
+        // Add lyrics if available
+        if (lyrics) {
+          const { error: lyricsError } = await supabase
+            .from('lyrics')
+            .insert({ song_id: song.id, content: lyrics });
+
+          if (lyricsError) throw lyricsError;
+        }
+      }
+
+      // Update request status
       const { error } = await supabase
         .from('song_requests')
         .update({
@@ -73,10 +160,14 @@ export default function Admin() {
 
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['admin-requests'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
-      toast.success('Request updated successfully');
+      if (variables.status === 'approved') {
+        toast.success('Request approved and song added to library!');
+      } else {
+        toast.success('Request rejected');
+      }
     },
     onError: (error: any) => {
       toast.error(error.message || 'Failed to update request');
@@ -373,6 +464,9 @@ export default function Admin() {
                                       id: request.id,
                                       status: 'approved',
                                       notes: adminNotes[request.id],
+                                      artistName: request.artist_name,
+                                      songTitle: request.song_title,
+                                      additionalInfo: request.additional_info,
                                     })
                                   }
                                   className="flex-1"
