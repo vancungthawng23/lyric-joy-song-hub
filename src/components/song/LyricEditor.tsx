@@ -38,18 +38,14 @@ export function LyricEditor({ songId, currentLyrics, currentYoutubeUrl, hasExist
 
       if (songError) throw songError;
 
-      // Update or insert lyrics
-      if (hasExistingLyrics) {
+      // Upsert lyrics (handles both insert and update)
+      if (newLyrics.trim()) {
         const { error } = await supabase
           .from('lyrics')
-          .update({ content: newLyrics })
-          .eq('song_id', songId);
-
-        if (error) throw error;
-      } else if (newLyrics.trim()) {
-        const { error } = await supabase
-          .from('lyrics')
-          .insert({ song_id: songId, content: newLyrics });
+          .upsert(
+            { song_id: songId, content: newLyrics },
+            { onConflict: 'song_id' }
+          );
 
         if (error) throw error;
       }
