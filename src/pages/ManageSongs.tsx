@@ -334,30 +334,34 @@ export default function ManageSongs() {
 
   return (
     <Layout>
-      <div className="container mx-auto px-4 py-12">
+      <div className="container mx-auto px-4 py-8 sm:py-12 overflow-x-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 sm:mb-8">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-lg bg-primary/20 flex items-center justify-center">
-              <Music className="w-6 h-6 text-primary" />
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-primary/20 flex items-center justify-center shrink-0">
+              <Music className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
             </div>
-            <div>
-              <h1 className="text-3xl font-display font-bold">Manage Songs</h1>
-              <p className="text-muted-foreground">Add and manage songs for artists</p>
+            <div className="min-w-0">
+              <h1 className="text-2xl sm:text-3xl font-display font-bold truncate">Manage Songs</h1>
+              <p className="text-sm sm:text-base text-muted-foreground">Add and manage songs for artists</p>
             </div>
           </div>
           <div className="flex gap-2">
-            <Button onClick={() => setIsAddArtistOpen(true)} className="gap-2">
+            <Button onClick={() => setIsAddArtistOpen(true)} className="gap-2 flex-1 sm:flex-none">
               <UserPlus className="h-4 w-4" />
-              Add Artist
+              <span className="hidden xs:inline">Add Artist</span>
+              <span className="xs:hidden">Artist</span>
             </Button>
-            <Button variant="outline" asChild>
-              <Link to="/admin">Back to Dashboard</Link>
+            <Button variant="outline" asChild className="flex-1 sm:flex-none">
+              <Link to="/admin">
+                <span className="hidden xs:inline">Back to Dashboard</span>
+                <span className="xs:hidden">Dashboard</span>
+              </Link>
             </Button>
           </div>
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-8">
+        <div className="grid lg:grid-cols-2 gap-6 sm:gap-8">
           {/* Artist Search */}
           <Card className="border-border/50 bg-card/50">
             <CardHeader>
