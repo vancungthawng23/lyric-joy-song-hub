@@ -1,24 +1,8 @@
 import { Search, Music2, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 
 export function HeroSection() {
-  const { data: stats } = useQuery({
-    queryKey: ['home-stats'],
-    queryFn: async () => {
-      const [songsResult, artistsResult] = await Promise.all([
-        supabase.from('songs').select('id', { count: 'exact', head: true }),
-        supabase.from('artists').select('id', { count: 'exact', head: true }),
-      ]);
-      
-      return {
-        songs: songsResult.count || 0,
-        artists: artistsResult.count || 0,
-      };
-    },
-  });
   return (
     <section className="relative min-h-[70vh] flex items-center justify-center overflow-hidden">
       {/* Background Effects */}
@@ -65,18 +49,6 @@ export function HeroSection() {
                 Support Us
               </Link>
             </Button>
-          </div>
-
-          {/* Stats */}
-          <div className="grid grid-cols-2 gap-8 mt-16 max-w-sm mx-auto animate-fade-in" style={{ animationDelay: '0.3s' }}>
-            <div className="text-center">
-              <div className="text-3xl font-display font-bold gradient-text">{stats?.songs || 0}+</div>
-              <div className="text-sm text-muted-foreground">Songs</div>
-            </div>
-            <div className="text-center">
-              <div className="text-3xl font-display font-bold gradient-text">{stats?.artists || 0}+</div>
-              <div className="text-sm text-muted-foreground">Artists</div>
-            </div>
           </div>
         </div>
       </div>
