@@ -88,10 +88,10 @@ export default function Song() {
     <Layout>
       <div className="container mx-auto px-4 py-12">
         {/* Back button */}
-        <Button variant="ghost" asChild className="mb-8">
+        <Button variant="ghost" size="sm" asChild className="mb-6 -ml-2">
           <Link to="/search">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Search
+            <ArrowLeft className="mr-1.5 h-4 w-4" />
+            Search
           </Link>
         </Button>
 
