@@ -35,7 +35,7 @@ export function Navbar() {
               <Music className="w-5 h-5 text-primary" />
             </div>
             <span className="font-display text-xl font-bold gradient-text">
-              LyricVerse
+              Vakok Lyric
             </span>
           </Link>
 
