@@ -50,8 +50,8 @@ export function LyricEditor({ songId, currentLyrics, currentYoutubeUrl, hasExist
         if (error) throw error;
       }
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['song', songId] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['song', songId], refetchType: 'all' });
       toast.success('Song updated successfully');
       setIsOpen(false);
     },
