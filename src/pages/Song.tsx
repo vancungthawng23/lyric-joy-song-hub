@@ -10,6 +10,15 @@ import { LyricEditor } from '@/components/song/LyricEditor';
 import { YouTubeEmbed } from '@/components/song/YouTubeEmbed';
 import { useAuth } from '@/lib/auth';
 
+// Helper to get lyrics content whether it's an array or single object
+const getLyricsContent = (lyrics: { content: string }[] | { content: string } | null | undefined): string | null => {
+  if (!lyrics) return null;
+  if (Array.isArray(lyrics)) {
+    return lyrics[0]?.content || null;
+  }
+  return lyrics.content || null;
+};
+
 export default function Song() {
   const { id } = useParams<{ id: string }>();
   const { isAdmin } = useAuth();
@@ -146,16 +155,16 @@ export default function Song() {
               {isAdmin && (
                 <LyricEditor
                   songId={song.id}
-                  currentLyrics={song.lyrics?.[0]?.content || null}
+                  currentLyrics={getLyricsContent(song.lyrics)}
                   currentYoutubeUrl={song.youtube_url || null}
-                  hasExistingLyrics={!!song.lyrics?.[0]?.content}
+                  hasExistingLyrics={!!getLyricsContent(song.lyrics)}
                 />
               )}
             </div>
             <div className="bg-card rounded-lg p-6 border border-border/50">
-              {song.lyrics?.[0]?.content ? (
+              {getLyricsContent(song.lyrics) ? (
                 <div className="lyrics-text text-foreground/90 whitespace-pre-wrap">
-                  {song.lyrics[0].content}
+                  {getLyricsContent(song.lyrics)}
                 </div>
               ) : (
                 <p className="text-muted-foreground text-center py-8">
