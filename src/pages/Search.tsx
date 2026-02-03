@@ -207,7 +207,7 @@ export default function Search() {
             </div>
 
             {/* Artist Filter */}
-            <div className="flex gap-4">
+            <div className="flex gap-4 md:w-[280px]">
               <Select value={selectedArtist} onValueChange={handleArtistChange}>
                 <SelectTrigger className="w-full md:w-[200px] h-12 bg-card border-border/50">
                   <Filter className="h-4 w-4 mr-2 text-muted-foreground" />
@@ -223,15 +223,13 @@ export default function Search() {
                 </SelectContent>
               </Select>
 
-              {hasActiveFilters && (
-                <Button
-                  variant="outline"
-                  onClick={clearFilters}
-                  className="h-12 px-4"
-                >
-                  Clear
-                </Button>
-              )}
+              <Button
+                variant="outline"
+                onClick={clearFilters}
+                className={`h-12 px-4 ${hasActiveFilters ? 'visible' : 'invisible'}`}
+              >
+                Clear
+              </Button>
             </div>
           </div>
         </div>
