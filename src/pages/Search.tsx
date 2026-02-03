@@ -237,7 +237,7 @@ export default function Search() {
         </div>
 
         {/* Results */}
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-4xl mx-auto min-h-[600px]">
           {isLoading ? (
             <div className="space-y-2">
               {/* Results count skeleton */}
