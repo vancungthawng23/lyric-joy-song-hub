@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Users, ChevronLeft, ChevronRight, Music } from 'lucide-react';
+import { Users, ChevronLeft, ChevronRight, Music, Search, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from 'react-router-dom';
@@ -19,14 +20,27 @@ const ITEMS_PER_PAGE = 10;
 
 export function AllArtistsList() {
   const [currentPage, setCurrentPage] = useState(1);
+  const [searchFilter, setSearchFilter] = useState('');
 
-  // Fetch total count of artists
+  // Reset to page 1 when search changes
+  const handleSearchChange = (value: string) => {
+    setSearchFilter(value);
+    setCurrentPage(1);
+  };
+
+  // Fetch total count of artists (with filter)
   const { data: totalCount } = useQuery({
-    queryKey: ['all-artists-count'],
+    queryKey: ['all-artists-count', searchFilter],
     queryFn: async () => {
-      const { count, error } = await supabase
+      let query = supabase
         .from('artists')
         .select('*', { count: 'exact', head: true });
+      
+      if (searchFilter.trim()) {
+        query = query.ilike('name', `%${searchFilter.trim()}%`);
+      }
+
+      const { count, error } = await query;
       
       if (error) throw error;
       return count || 0;
@@ -35,17 +49,23 @@ export function AllArtistsList() {
 
   // Fetch artists with song counts for current page
   const { data: artists, isLoading } = useQuery({
-    queryKey: ['all-artists-with-songs', currentPage],
+    queryKey: ['all-artists-with-songs', currentPage, searchFilter],
     queryFn: async () => {
       const from = (currentPage - 1) * ITEMS_PER_PAGE;
       const to = from + ITEMS_PER_PAGE - 1;
 
       // Get artists for current page
-      const { data: artistsData, error: artistsError } = await supabase
+      let query = supabase
         .from('artists')
         .select('id, name, image_url')
         .order('name')
         .range(from, to);
+
+      if (searchFilter.trim()) {
+        query = query.ilike('name', `%${searchFilter.trim()}%`);
+      }
+
+      const { data: artistsData, error: artistsError } = await query;
       
       if (artistsError) throw artistsError;
       if (!artistsData || artistsData.length === 0) return [];
@@ -89,15 +109,34 @@ export function AllArtistsList() {
   return (
     <Card className="border-border/50 bg-card/50 mt-8">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Users className="h-5 w-5" />
-          All Artists
-          {totalCount !== undefined && (
-            <span className="text-sm font-normal text-muted-foreground">
-              ({totalCount} total)
-            </span>
-          )}
-        </CardTitle>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <CardTitle className="flex items-center gap-2">
+            <Users className="h-5 w-5" />
+            All Artists
+            {totalCount !== undefined && (
+              <span className="text-sm font-normal text-muted-foreground">
+                ({totalCount} {searchFilter ? 'found' : 'total'})
+              </span>
+            )}
+          </CardTitle>
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Filter artists..."
+              value={searchFilter}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              className="pl-10 pr-8"
+            />
+            {searchFilter && (
+              <button
+                onClick={() => handleSearchChange('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        </div>
       </CardHeader>
       <CardContent>
         {isLoading ? (
