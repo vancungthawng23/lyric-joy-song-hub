@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search as SearchIcon, Filter, X, Music, Play, Youtube } from 'lucide-react';
+import { Search as SearchIcon, Filter, X, Music, Play, Youtube, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
@@ -34,18 +34,28 @@ interface Artist {
   name: string;
 }
 
+const ITEMS_PER_PAGE = 10;
+
 export default function Search() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedArtist, setSelectedArtist] = useState<string>('all');
   const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Debounce search input
   useMemo(() => {
     const timer = setTimeout(() => {
       setDebouncedQuery(searchQuery);
+      setCurrentPage(1); // Reset to first page on new search
     }, 300);
     return () => clearTimeout(timer);
   }, [searchQuery]);
+
+  // Reset page when artist filter changes
+  const handleArtistChange = (value: string) => {
+    setSelectedArtist(value);
+    setCurrentPage(1);
+  };
 
   // Fetch all artists for filter dropdown
   const { data: artists } = useQuery({
@@ -90,7 +100,7 @@ export default function Search() {
         query = query.ilike('title', `%${debouncedQuery}%`);
       }
 
-      query = query.order('title').limit(50);
+      query = query.order('title');
 
       const { data, error } = await query;
       
@@ -122,8 +132,7 @@ export default function Search() {
           )
         `)
         .ilike('artists.name', `%${debouncedQuery}%`)
-        .order('title')
-        .limit(50);
+        .order('title');
       
       if (error) throw error;
       return data as Song[];
@@ -141,9 +150,22 @@ export default function Search() {
     return [...songs, ...uniqueArtistMatches].sort((a, b) => a.title.localeCompare(b.title));
   }, [songs, artistMatchedSongs]);
 
+  // Pagination calculations
+  const totalPages = Math.ceil(mergedSongs.length / ITEMS_PER_PAGE);
+  const paginatedSongs = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return mergedSongs.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [mergedSongs, currentPage]);
+
+  const goToPage = (page: number) => {
+    setCurrentPage(Math.max(1, Math.min(page, totalPages)));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const clearFilters = () => {
     setSearchQuery('');
     setSelectedArtist('all');
+    setCurrentPage(1);
   };
 
   const hasActiveFilters = searchQuery || (selectedArtist && selectedArtist !== 'all');
@@ -186,7 +208,7 @@ export default function Search() {
 
             {/* Artist Filter */}
             <div className="flex gap-4">
-              <Select value={selectedArtist} onValueChange={setSelectedArtist}>
+              <Select value={selectedArtist} onValueChange={handleArtistChange}>
                 <SelectTrigger className="w-full md:w-[200px] h-12 bg-card border-border/50">
                   <Filter className="h-4 w-4 mr-2 text-muted-foreground" />
                   <SelectValue placeholder="All Artists" />
@@ -232,11 +254,12 @@ export default function Search() {
             <>
               <p className="text-sm text-muted-foreground mb-4">
                 Found {mergedSongs.length} {mergedSongs.length === 1 ? 'song' : 'songs'}
+                {totalPages > 1 && ` • Page ${currentPage} of ${totalPages}`}
               </p>
               
               {/* Results List */}
               <div className="space-y-2">
-                {mergedSongs.map((song) => (
+                {paginatedSongs.map((song) => (
                   <Link
                     key={song.id}
                     to={`/song/${song.id}`}
@@ -279,6 +302,69 @@ export default function Search() {
                   </Link>
                 ))}
               </div>
+
+              {/* Pagination Controls */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-center gap-2 mt-8">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => goToPage(currentPage - 1)}
+                    disabled={currentPage === 1}
+                    className="gap-1"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Previous
+                  </Button>
+                  
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+                      // Show first, last, current, and adjacent pages
+                      const showPage = 
+                        page === 1 || 
+                        page === totalPages || 
+                        Math.abs(page - currentPage) <= 1;
+                      
+                      const showEllipsis = 
+                        (page === 2 && currentPage > 3) ||
+                        (page === totalPages - 1 && currentPage < totalPages - 2);
+
+                      if (showEllipsis && !showPage) {
+                        return (
+                          <span key={page} className="px-2 text-muted-foreground">
+                            ...
+                          </span>
+                        );
+                      }
+
+                      if (!showPage) return null;
+
+                      return (
+                        <Button
+                          key={page}
+                          variant={currentPage === page ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => goToPage(page)}
+                          className="w-9 h-9 p-0"
+                        >
+                          {page}
+                        </Button>
+                      );
+                    })}
+                  </div>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => goToPage(currentPage + 1)}
+                    disabled={currentPage === totalPages}
+                    className="gap-1"
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
             </>
           ) : (
             <div className="text-center py-20">
