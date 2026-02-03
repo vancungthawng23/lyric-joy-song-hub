@@ -43,7 +43,7 @@ export function LyricEditor({ songId, currentLyrics, currentYoutubeUrl, hasExist
         const { error } = await supabase
           .from('lyrics')
           .upsert(
-            { song_id: songId, content: newLyrics },
+            { song_id: songId, content: newLyrics, updated_at: new Date().toISOString() },
             { onConflict: 'song_id' }
           );
 
