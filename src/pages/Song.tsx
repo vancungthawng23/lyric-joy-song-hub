@@ -88,21 +88,17 @@ export default function Song() {
 
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
           {/* Cover Image */}
-          <div className="w-full lg:w-80 flex-shrink-0">
-            <div className="aspect-square rounded-lg overflow-hidden bg-gradient-to-br from-secondary to-muted shadow-lg">
-              {song.cover_image_url ? (
+          {song.cover_image_url && (
+            <div className="w-full lg:w-80 flex-shrink-0">
+              <div className="aspect-square rounded-lg overflow-hidden bg-gradient-to-br from-secondary to-muted shadow-lg">
                 <img
                   src={song.cover_image_url}
                   alt={`${song.title} cover`}
                   className="w-full h-full object-cover"
                 />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
-                  <Music className="w-20 h-20 text-primary/30" />
-                </div>
-              )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Song Info and Lyrics */}
           <div className="flex-1">

@@ -141,19 +141,15 @@ export default function Artist() {
                   className="group flex items-center gap-4 p-4 rounded-xl bg-card/50 hover:bg-card border border-transparent hover:border-border/50 transition-all duration-200"
                 >
                   {/* Song Cover */}
-                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-gradient-to-br from-primary/10 to-accent/10 flex-shrink-0">
-                    {song.cover_image_url ? (
+                  {song.cover_image_url && (
+                    <div className="w-12 h-12 rounded-lg overflow-hidden bg-gradient-to-br from-primary/10 to-accent/10 flex-shrink-0">
                       <img
                         src={song.cover_image_url}
                         alt={song.title}
                         className="w-full h-full object-cover"
                       />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <Music className="w-5 h-5 text-primary/30" />
-                      </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
 
                   {/* Song Info */}
                   <div className="flex-1 min-w-0">
