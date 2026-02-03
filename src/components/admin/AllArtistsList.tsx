@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Users, ChevronLeft, ChevronRight, Music, Search, X } from 'lucide-react';
+import { Users, ChevronLeft, ChevronRight, Music, Search, X, ArrowUpDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,13 @@ import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from 'react-router-dom';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 interface ArtistWithSongCount {
   id: string;
@@ -16,15 +23,23 @@ interface ArtistWithSongCount {
   song_count: number;
 }
 
+type SortOption = 'name-asc' | 'name-desc' | 'songs-desc' | 'songs-asc';
+
 const ITEMS_PER_PAGE = 10;
 
 export function AllArtistsList() {
   const [currentPage, setCurrentPage] = useState(1);
   const [searchFilter, setSearchFilter] = useState('');
+  const [sortBy, setSortBy] = useState<SortOption>('name-asc');
 
-  // Reset to page 1 when search changes
+  // Reset to page 1 when search or sort changes
   const handleSearchChange = (value: string) => {
     setSearchFilter(value);
+    setCurrentPage(1);
+  };
+
+  const handleSortChange = (value: SortOption) => {
+    setSortBy(value);
     setCurrentPage(1);
   };
 
@@ -49,46 +64,98 @@ export function AllArtistsList() {
 
   // Fetch artists with song counts for current page
   const { data: artists, isLoading } = useQuery({
-    queryKey: ['all-artists-with-songs', currentPage, searchFilter],
+    queryKey: ['all-artists-with-songs', currentPage, searchFilter, sortBy],
     queryFn: async () => {
-      const from = (currentPage - 1) * ITEMS_PER_PAGE;
-      const to = from + ITEMS_PER_PAGE - 1;
+      // For song count sorting, we need to fetch all matching artists first
+      const isSongSort = sortBy.startsWith('songs');
+      
+      if (isSongSort) {
+        // Fetch all artists (filtered by search) to sort by song count client-side
+        let query = supabase
+          .from('artists')
+          .select('id, name, image_url')
+          .order('name');
 
-      // Get artists for current page
-      let query = supabase
-        .from('artists')
-        .select('id, name, image_url')
-        .order('name')
-        .range(from, to);
+        if (searchFilter.trim()) {
+          query = query.ilike('name', `%${searchFilter.trim()}%`);
+        }
 
-      if (searchFilter.trim()) {
-        query = query.ilike('name', `%${searchFilter.trim()}%`);
+        const { data: allArtists, error: artistsError } = await query;
+        
+        if (artistsError) throw artistsError;
+        if (!allArtists || allArtists.length === 0) return [];
+
+        // Get song counts for all artists
+        const artistIds = allArtists.map(a => a.id);
+        const { data: songCounts, error: songsError } = await supabase
+          .from('songs')
+          .select('artist_id')
+          .in('artist_id', artistIds);
+        
+        if (songsError) throw songsError;
+
+        // Count songs per artist
+        const countMap = new Map<string, number>();
+        songCounts?.forEach(song => {
+          countMap.set(song.artist_id, (countMap.get(song.artist_id) || 0) + 1);
+        });
+
+        // Map and sort by song count
+        const artistsWithCounts = allArtists.map(artist => ({
+          ...artist,
+          song_count: countMap.get(artist.id) || 0,
+        }));
+
+        artistsWithCounts.sort((a, b) => {
+          if (sortBy === 'songs-desc') {
+            return b.song_count - a.song_count;
+          }
+          return a.song_count - b.song_count;
+        });
+
+        // Paginate
+        const from = (currentPage - 1) * ITEMS_PER_PAGE;
+        return artistsWithCounts.slice(from, from + ITEMS_PER_PAGE) as ArtistWithSongCount[];
+      } else {
+        // Sort by name - can be done server-side
+        const from = (currentPage - 1) * ITEMS_PER_PAGE;
+        const to = from + ITEMS_PER_PAGE - 1;
+
+        let query = supabase
+          .from('artists')
+          .select('id, name, image_url')
+          .order('name', { ascending: sortBy === 'name-asc' })
+          .range(from, to);
+
+        if (searchFilter.trim()) {
+          query = query.ilike('name', `%${searchFilter.trim()}%`);
+        }
+
+        const { data: artistsData, error: artistsError } = await query;
+        
+        if (artistsError) throw artistsError;
+        if (!artistsData || artistsData.length === 0) return [];
+
+        // Get song counts for these artists
+        const artistIds = artistsData.map(a => a.id);
+        const { data: songCounts, error: songsError } = await supabase
+          .from('songs')
+          .select('artist_id')
+          .in('artist_id', artistIds);
+        
+        if (songsError) throw songsError;
+
+        // Count songs per artist
+        const countMap = new Map<string, number>();
+        songCounts?.forEach(song => {
+          countMap.set(song.artist_id, (countMap.get(song.artist_id) || 0) + 1);
+        });
+
+        return artistsData.map(artist => ({
+          ...artist,
+          song_count: countMap.get(artist.id) || 0,
+        })) as ArtistWithSongCount[];
       }
-
-      const { data: artistsData, error: artistsError } = await query;
-      
-      if (artistsError) throw artistsError;
-      if (!artistsData || artistsData.length === 0) return [];
-
-      // Get song counts for these artists
-      const artistIds = artistsData.map(a => a.id);
-      const { data: songCounts, error: songsError } = await supabase
-        .from('songs')
-        .select('artist_id')
-        .in('artist_id', artistIds);
-      
-      if (songsError) throw songsError;
-
-      // Count songs per artist
-      const countMap = new Map<string, number>();
-      songCounts?.forEach(song => {
-        countMap.set(song.artist_id, (countMap.get(song.artist_id) || 0) + 1);
-      });
-
-      return artistsData.map(artist => ({
-        ...artist,
-        song_count: countMap.get(artist.id) || 0,
-      })) as ArtistWithSongCount[];
     },
   });
 
@@ -109,7 +176,7 @@ export function AllArtistsList() {
   return (
     <Card className="border-border/50 bg-card/50 mt-8">
       <CardHeader>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex flex-col gap-4">
           <CardTitle className="flex items-center gap-2">
             <Users className="h-5 w-5" />
             All Artists
@@ -119,22 +186,36 @@ export function AllArtistsList() {
               </span>
             )}
           </CardTitle>
-          <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Filter artists..."
-              value={searchFilter}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              className="pl-10 pr-8"
-            />
-            {searchFilter && (
-              <button
-                onClick={() => handleSearchChange('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Filter artists..."
+                value={searchFilter}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                className="pl-10 pr-8"
+              />
+              {searchFilter && (
+                <button
+                  onClick={() => handleSearchChange('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            <Select value={sortBy} onValueChange={(v) => handleSortChange(v as SortOption)}>
+              <SelectTrigger className="w-full sm:w-48">
+                <ArrowUpDown className="h-4 w-4 mr-2" />
+                <SelectValue placeholder="Sort by..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="name-asc">Name (A-Z)</SelectItem>
+                <SelectItem value="name-desc">Name (Z-A)</SelectItem>
+                <SelectItem value="songs-desc">Most Songs</SelectItem>
+                <SelectItem value="songs-asc">Least Songs</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </CardHeader>
