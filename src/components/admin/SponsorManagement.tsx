@@ -1,0 +1,391 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Plus, Pencil, Trash2, Save, X, ImageIcon } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { toast } from 'sonner';
+
+interface Sponsor {
+  id: string;
+  name: string;
+  emoji: string;
+  image_url: string | null;
+  created_at: string;
+}
+
+const EMOJI_OPTIONS = ['🎧', '🎤', '📀', '🎵', '🎶', '🎸', '🎹', '🎺', '🎻', '🥁', '💿', '📻'];
+
+export function SponsorManagement() {
+  const queryClient = useQueryClient();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingSponsor, setEditingSponsor] = useState<Sponsor | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  
+  // Form state
+  const [name, setName] = useState('');
+  const [emoji, setEmoji] = useState('🎵');
+  const [imageUrl, setImageUrl] = useState('');
+
+  // Fetch sponsors
+  const { data: sponsors, isLoading } = useQuery({
+    queryKey: ['admin-sponsors'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('sponsors')
+        .select('*')
+        .order('created_at', { ascending: true });
+      
+      if (error) throw error;
+      return data as Sponsor[];
+    },
+  });
+
+  // Create sponsor mutation
+  const createMutation = useMutation({
+    mutationFn: async (data: { name: string; emoji: string; image_url?: string }) => {
+      const { error } = await supabase
+        .from('sponsors')
+        .insert({
+          name: data.name,
+          emoji: data.emoji,
+          image_url: data.image_url || null,
+        });
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-sponsors'] });
+      queryClient.invalidateQueries({ queryKey: ['sponsors'] });
+      toast.success('Sponsor added successfully!');
+      resetForm();
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to add sponsor');
+    },
+  });
+
+  // Update sponsor mutation
+  const updateMutation = useMutation({
+    mutationFn: async (data: { id: string; name: string; emoji: string; image_url?: string }) => {
+      const { error } = await supabase
+        .from('sponsors')
+        .update({
+          name: data.name,
+          emoji: data.emoji,
+          image_url: data.image_url || null,
+        })
+        .eq('id', data.id);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-sponsors'] });
+      queryClient.invalidateQueries({ queryKey: ['sponsors'] });
+      toast.success('Sponsor updated successfully!');
+      resetForm();
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to update sponsor');
+    },
+  });
+
+  // Delete sponsor mutation
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from('sponsors')
+        .delete()
+        .eq('id', id);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-sponsors'] });
+      queryClient.invalidateQueries({ queryKey: ['sponsors'] });
+      toast.success('Sponsor deleted successfully!');
+      setDeleteId(null);
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to delete sponsor');
+    },
+  });
+
+  const resetForm = () => {
+    setName('');
+    setEmoji('🎵');
+    setImageUrl('');
+    setEditingSponsor(null);
+    setIsDialogOpen(false);
+  };
+
+  const openAddDialog = () => {
+    resetForm();
+    setIsDialogOpen(true);
+  };
+
+  const openEditDialog = (sponsor: Sponsor) => {
+    setEditingSponsor(sponsor);
+    setName(sponsor.name);
+    setEmoji(sponsor.emoji);
+    setImageUrl(sponsor.image_url || '');
+    setIsDialogOpen(true);
+  };
+
+  const handleSubmit = () => {
+    if (!name.trim()) {
+      toast.error('Please enter a sponsor name');
+      return;
+    }
+
+    if (editingSponsor) {
+      updateMutation.mutate({
+        id: editingSponsor.id,
+        name: name.trim(),
+        emoji,
+        image_url: imageUrl.trim() || undefined,
+      });
+    } else {
+      createMutation.mutate({
+        name: name.trim(),
+        emoji,
+        image_url: imageUrl.trim() || undefined,
+      });
+    }
+  };
+
+  const isPending = createMutation.isPending || updateMutation.isPending;
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="flex justify-between items-center">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-10 w-32" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-32 rounded-lg" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-semibold">Sponsor Banner Management</h2>
+          <p className="text-sm text-muted-foreground">
+            {sponsors?.length === 0
+              ? 'No sponsors yet. Add sponsors to show the welcome banner.'
+              : `${sponsors?.length} sponsor${sponsors?.length === 1 ? '' : 's'} configured`}
+          </p>
+        </div>
+        <Button onClick={openAddDialog} className="gap-2">
+          <Plus className="h-4 w-4" />
+          Add Sponsor
+        </Button>
+      </div>
+
+      {/* Sponsors Grid */}
+      {sponsors && sponsors.length > 0 ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {sponsors.map((sponsor) => (
+            <Card key={sponsor.id} className="border-border/50 bg-card/50">
+              <CardContent className="p-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-12 h-12 rounded-lg bg-primary/20 flex items-center justify-center shrink-0">
+                    {sponsor.image_url ? (
+                      <img
+                        src={sponsor.image_url}
+                        alt={sponsor.name}
+                        className="w-full h-full object-cover rounded-lg"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = 'none';
+                          (e.target as HTMLImageElement).nextElementSibling?.classList.remove('hidden');
+                        }}
+                      />
+                    ) : (
+                      <span className="text-xl">{sponsor.emoji}</span>
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-medium truncate">{sponsor.name}</h3>
+                    <p className="text-xs text-muted-foreground">
+                      Added {new Date(sponsor.created_at).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <div className="flex gap-1 shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => openEditDialog(sponsor)}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-destructive hover:text-destructive"
+                      onClick={() => setDeleteId(sponsor.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <Card className="border-dashed">
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
+              <ImageIcon className="h-8 w-8 text-muted-foreground" />
+            </div>
+            <h3 className="font-medium mb-1">No sponsors yet</h3>
+            <p className="text-sm text-muted-foreground text-center mb-4">
+              Add sponsors to display the welcome banner on the homepage
+            </p>
+            <Button onClick={openAddDialog} variant="outline" className="gap-2">
+              <Plus className="h-4 w-4" />
+              Add Your First Sponsor
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Add/Edit Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {editingSponsor ? 'Edit Sponsor' : 'Add New Sponsor'}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="sponsor-name">Sponsor Name *</Label>
+              <Input
+                id="sponsor-name"
+                placeholder="Enter sponsor name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label>Emoji Icon</Label>
+              <div className="flex flex-wrap gap-2">
+                {EMOJI_OPTIONS.map((e) => (
+                  <button
+                    key={e}
+                    type="button"
+                    onClick={() => setEmoji(e)}
+                    className={`w-10 h-10 rounded-lg flex items-center justify-center text-lg transition-colors ${
+                      emoji === e
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-secondary hover:bg-secondary/80'
+                    }`}
+                  >
+                    {e}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="image-url">Image URL (optional)</Label>
+              <Input
+                id="image-url"
+                placeholder="https://example.com/logo.png"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                If provided, the image will be used instead of the emoji
+              </p>
+            </div>
+
+            {/* Preview */}
+            <div className="p-4 rounded-lg bg-secondary/50 border border-border/50">
+              <p className="text-xs text-muted-foreground mb-2">Preview</p>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-lg bg-primary/20 flex items-center justify-center">
+                  {imageUrl ? (
+                    <img
+                      src={imageUrl}
+                      alt="Preview"
+                      className="w-full h-full object-cover rounded-lg"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).style.display = 'none';
+                      }}
+                    />
+                  ) : (
+                    <span className="text-xl">{emoji}</span>
+                  )}
+                </div>
+                <span className="text-sm">{name || 'Sponsor Name'}</span>
+              </div>
+            </div>
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={resetForm} disabled={isPending}>
+              <X className="mr-2 h-4 w-4" />
+              Cancel
+            </Button>
+            <Button onClick={handleSubmit} disabled={isPending || !name.trim()}>
+              <Save className="mr-2 h-4 w-4" />
+              {isPending ? 'Saving...' : editingSponsor ? 'Update' : 'Add Sponsor'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Sponsor?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete this sponsor from the banner.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => deleteId && deleteMutation.mutate(deleteId)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

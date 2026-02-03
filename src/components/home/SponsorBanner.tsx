@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -11,22 +13,50 @@ import {
 
 const BANNER_DISMISSED_KEY = 'lyricverse_sponsor_banner_dismissed';
 
+interface Sponsor {
+  id: string;
+  name: string;
+  emoji: string;
+  image_url: string | null;
+}
+
 export function SponsorBanner() {
   const [isOpen, setIsOpen] = useState(false);
 
+  // Fetch sponsors from database
+  const { data: sponsors } = useQuery({
+    queryKey: ['sponsors'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('sponsors')
+        .select('*')
+        .order('created_at', { ascending: true });
+      
+      if (error) throw error;
+      return data as Sponsor[];
+    },
+  });
+
   useEffect(() => {
-    const dismissed = localStorage.getItem(BANNER_DISMISSED_KEY);
-    if (!dismissed) {
-      // Show banner after a short delay for better UX
-      const timer = setTimeout(() => setIsOpen(true), 1000);
-      return () => clearTimeout(timer);
+    // Only show banner if there are sponsors and not previously dismissed
+    if (sponsors && sponsors.length > 0) {
+      const dismissed = localStorage.getItem(BANNER_DISMISSED_KEY);
+      if (!dismissed) {
+        const timer = setTimeout(() => setIsOpen(true), 1000);
+        return () => clearTimeout(timer);
+      }
     }
-  }, []);
+  }, [sponsors]);
 
   const handleDismiss = () => {
     setIsOpen(false);
     localStorage.setItem(BANNER_DISMISSED_KEY, 'true');
   };
+
+  // Don't render anything if no sponsors
+  if (!sponsors || sponsors.length === 0) {
+    return null;
+  }
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -55,25 +85,26 @@ export function SponsorBanner() {
           <p className="text-sm text-center text-muted-foreground mb-3">
             Proudly sponsored by
           </p>
-          <div className="flex items-center justify-center gap-6">
-            <div className="text-center">
-              <div className="w-12 h-12 rounded-lg bg-primary/20 flex items-center justify-center mb-2 mx-auto">
-                <span className="text-xl">🎧</span>
+          <div className="flex items-center justify-center gap-6 flex-wrap">
+            {sponsors.map((sponsor) => (
+              <div key={sponsor.id} className="text-center">
+                <div className="w-12 h-12 rounded-lg bg-primary/20 flex items-center justify-center mb-2 mx-auto overflow-hidden">
+                  {sponsor.image_url ? (
+                    <img
+                      src={sponsor.image_url}
+                      alt={sponsor.name}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).style.display = 'none';
+                      }}
+                    />
+                  ) : (
+                    <span className="text-xl">{sponsor.emoji}</span>
+                  )}
+                </div>
+                <span className="text-xs text-muted-foreground">{sponsor.name}</span>
               </div>
-              <span className="text-xs text-muted-foreground">MusicPro</span>
-            </div>
-            <div className="text-center">
-              <div className="w-12 h-12 rounded-lg bg-accent/20 flex items-center justify-center mb-2 mx-auto">
-                <span className="text-xl">🎤</span>
-              </div>
-              <span className="text-xs text-muted-foreground">SingAlong</span>
-            </div>
-            <div className="text-center">
-              <div className="w-12 h-12 rounded-lg bg-primary/20 flex items-center justify-center mb-2 mx-auto">
-                <span className="text-xl">📀</span>
-              </div>
-              <span className="text-xs text-muted-foreground">BeatMaker</span>
-            </div>
+            ))}
           </div>
         </div>
 
