@@ -86,7 +86,7 @@ export default function Song() {
           </Link>
         </Button>
 
-        <div className="max-w-4xl">
+        <div className="max-w-4xl mx-auto text-center">
           {/* Song Info and Lyrics */}
           <div>
             <h1 className="text-4xl md:text-5xl font-display font-bold mb-4">
