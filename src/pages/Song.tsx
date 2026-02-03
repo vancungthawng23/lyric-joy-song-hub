@@ -115,11 +115,6 @@ export default function Song() {
               className="inline-flex items-center gap-3 group"
             >
               <Avatar className="h-10 w-10 ring-2 ring-background shadow-md group-hover:ring-primary/30 transition-all">
-                <AvatarImage 
-                  src={song.artists?.image_url || undefined} 
-                  alt={song.artists?.name}
-                  className="object-cover"
-                />
                 <AvatarFallback className="bg-gradient-to-br from-primary/20 to-accent/20 text-primary font-semibold text-sm">
                   {song.artists?.name?.slice(0, 2).toUpperCase()}
                 </AvatarFallback>

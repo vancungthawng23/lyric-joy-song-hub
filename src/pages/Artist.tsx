@@ -94,11 +94,6 @@ export default function Artist() {
         {/* Artist Header - Compact with Avatar */}
         <div className="flex items-center gap-4 mb-8 pb-8 border-b border-border/50">
           <Avatar className="h-16 w-16 ring-2 ring-background shadow-lg">
-            <AvatarImage 
-              src={artist.image_url || undefined} 
-              alt={artist.name}
-              className="object-cover"
-            />
             <AvatarFallback className="bg-gradient-to-br from-primary/20 to-accent/20 text-primary font-bold text-xl">
               {artist.name.slice(0, 2).toUpperCase()}
             </AvatarFallback>
