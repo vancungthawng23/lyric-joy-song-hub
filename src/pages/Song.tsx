@@ -86,22 +86,9 @@ export default function Song() {
           </Link>
         </Button>
 
-        <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
-          {/* Cover Image */}
-          {song.cover_image_url && (
-            <div className="w-full lg:w-80 flex-shrink-0">
-              <div className="aspect-square rounded-lg overflow-hidden bg-gradient-to-br from-secondary to-muted shadow-lg">
-                <img
-                  src={song.cover_image_url}
-                  alt={`${song.title} cover`}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </div>
-          )}
-
+        <div className="max-w-4xl">
           {/* Song Info and Lyrics */}
-          <div className="flex-1">
+          <div>
             <h1 className="text-4xl md:text-5xl font-display font-bold mb-4">
               {song.title}
             </h1>
