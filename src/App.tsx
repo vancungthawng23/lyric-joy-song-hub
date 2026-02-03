@@ -13,6 +13,7 @@ import Donate from "./pages/Donate";
 import Request from "./pages/Request";
 import MyRequests from "./pages/MyRequests";
 import Admin from "./pages/Admin";
+import ManageSongs from "./pages/ManageSongs";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -30,6 +31,7 @@ function AppRoutes() {
       <Route path="/request" element={<Request />} />
       <Route path="/my-requests" element={<MyRequests />} />
       <Route path="/admin" element={<Admin />} />
+      <Route path="/admin/songs" element={<ManageSongs />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

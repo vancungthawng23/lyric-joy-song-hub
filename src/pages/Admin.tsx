@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Shield, Clock, CheckCircle, XCircle, LayoutDashboard, FileText, Plus, Youtube } from 'lucide-react';
+import { Shield, Clock, CheckCircle, XCircle, LayoutDashboard, FileText, Plus, Youtube, Music } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { Link } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -300,16 +301,24 @@ export default function Admin() {
 
         {/* Main Tabs */}
         <Tabs defaultValue="overview" className="w-full">
-          <TabsList className="mb-6">
-            <TabsTrigger value="overview" className="flex items-center gap-2">
-              <LayoutDashboard className="h-4 w-4" />
-              Overview
-            </TabsTrigger>
-            <TabsTrigger value="requests" className="flex items-center gap-2">
-              <FileText className="h-4 w-4" />
-              Requests ({pendingRequests.length} pending)
-            </TabsTrigger>
-          </TabsList>
+          <div className="flex items-center justify-between mb-6">
+            <TabsList>
+              <TabsTrigger value="overview" className="flex items-center gap-2">
+                <LayoutDashboard className="h-4 w-4" />
+                Overview
+              </TabsTrigger>
+              <TabsTrigger value="requests" className="flex items-center gap-2">
+                <FileText className="h-4 w-4" />
+                Requests ({pendingRequests.length} pending)
+              </TabsTrigger>
+            </TabsList>
+            <Button asChild variant="outline" className="gap-2">
+              <Link to="/admin/songs">
+                <Music className="h-4 w-4" />
+                Manage Songs
+              </Link>
+            </Button>
+          </div>
 
           <TabsContent value="overview" className="space-y-6">
             {/* Stats Grid */}
