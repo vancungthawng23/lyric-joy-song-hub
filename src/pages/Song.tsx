@@ -57,13 +57,56 @@ export default function Song() {
     return (
       <Layout>
         <div className="container mx-auto px-4 py-12">
-          <Skeleton className="h-8 w-32 mb-8" />
-          <div className="flex flex-col lg:flex-row gap-8">
-            <Skeleton className="w-full lg:w-80 aspect-square rounded-lg" />
-            <div className="flex-1 space-y-4">
-              <Skeleton className="h-12 w-3/4" />
-              <Skeleton className="h-6 w-1/2" />
-              <Skeleton className="h-96 w-full mt-8" />
+          {/* Back button skeleton - matches actual button size */}
+          <Skeleton className="h-9 w-24 mb-6 -ml-2 rounded-md" />
+
+          <div className="max-w-3xl mx-auto">
+            {/* Song Header skeleton */}
+            <div className="space-y-4">
+              {/* Title skeleton - matches text-3xl md:text-4xl */}
+              <Skeleton className="h-10 md:h-12 w-3/4" />
+              
+              {/* Artist and metadata row */}
+              <div className="flex items-center gap-4">
+                <div className="inline-flex items-center gap-2.5">
+                  <Skeleton className="h-9 w-9 rounded-full" />
+                  <Skeleton className="h-5 w-32" />
+                </div>
+                <div className="flex items-center gap-3 border-l border-border pl-4">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-4 w-12" />
+                </div>
+              </div>
+            </div>
+
+            {/* YouTube section skeleton */}
+            <div className="mt-8">
+              <div className="flex items-center gap-2 mb-4">
+                <Skeleton className="h-5 w-5 rounded" />
+                <Skeleton className="h-7 w-16" />
+              </div>
+              <Skeleton className="w-full aspect-video rounded-lg" />
+            </div>
+
+            {/* Lyrics section skeleton */}
+            <div className="mt-8">
+              <div className="flex items-center justify-between mb-4">
+                <Skeleton className="h-7 w-16" />
+              </div>
+              <div className="bg-card rounded-lg p-6 border border-border/50">
+                <div className="space-y-3">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-11/12" />
+                  <Skeleton className="h-4 w-4/5" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-4 w-5/6" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-4 w-11/12" />
+                  <Skeleton className="h-4 w-4/5" />
+                </div>
+              </div>
             </div>
           </div>
         </div>
