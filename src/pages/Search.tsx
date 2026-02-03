@@ -1,12 +1,13 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search as SearchIcon, Filter, X, Music } from 'lucide-react';
+import { Search as SearchIcon, Filter, X, Music, Play, Youtube } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import {
   Select,
   SelectContent,
@@ -20,9 +21,11 @@ interface Song {
   title: string;
   cover_image_url: string | null;
   album: string | null;
+  youtube_url: string | null;
   artists: {
     id: string;
     name: string;
+    image_url: string | null;
   };
 }
 
@@ -69,9 +72,11 @@ export default function Search() {
           title,
           cover_image_url,
           album,
+          youtube_url,
           artists!inner (
             id,
-            name
+            name,
+            image_url
           )
         `);
 
@@ -109,9 +114,11 @@ export default function Search() {
           title,
           cover_image_url,
           album,
+          youtube_url,
           artists!inner (
             id,
-            name
+            name,
+            image_url
           )
         `)
         .ilike('artists.name', `%${debouncedQuery}%`)
@@ -155,7 +162,7 @@ export default function Search() {
         </div>
 
         {/* Search and Filters */}
-        <div className="max-w-4xl mx-auto mb-12">
+        <div className="max-w-4xl mx-auto mb-8">
           <div className="flex flex-col md:flex-row gap-4">
             {/* Search Input */}
             <div className="relative flex-1">
@@ -210,11 +217,14 @@ export default function Search() {
         {/* Results */}
         <div className="max-w-4xl mx-auto">
           {isLoading ? (
-            <div className="space-y-2">
+            <div className="space-y-3">
               {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="flex items-center gap-4 p-3 rounded-lg bg-card">
-                  <Skeleton className="h-5 w-1/3" />
-                  <Skeleton className="h-5 w-1/2" />
+                <div key={i} className="flex items-center gap-4 p-4 rounded-xl bg-card/50">
+                  <Skeleton className="h-10 w-10 rounded-full" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-1/3" />
+                    <Skeleton className="h-3 w-1/4" />
+                  </div>
                 </div>
               ))}
             </div>
@@ -224,26 +234,48 @@ export default function Search() {
                 Found {mergedSongs.length} {mergedSongs.length === 1 ? 'song' : 'songs'}
               </p>
               
-              {/* Table Header */}
-              <div className="grid grid-cols-2 gap-4 px-4 py-2 text-sm font-medium text-muted-foreground border-b border-border">
-                <span>Artist</span>
-                <span>Song</span>
-              </div>
-              
               {/* Results List */}
-              <div className="divide-y divide-border/50">
+              <div className="space-y-2">
                 {mergedSongs.map((song) => (
                   <Link
                     key={song.id}
                     to={`/song/${song.id}`}
-                    className="grid grid-cols-2 gap-4 px-4 py-3 hover:bg-muted/50 transition-colors rounded-lg"
+                    className="group flex items-center gap-4 p-4 rounded-xl bg-card/50 hover:bg-card border border-transparent hover:border-border/50 transition-all duration-200"
                   >
-                    <span className="text-muted-foreground truncate">
-                      {song.artists.name}
-                    </span>
-                    <span className="font-medium truncate">
-                      {song.title}
-                    </span>
+                    {/* Artist Avatar */}
+                    <Avatar className="h-12 w-12 ring-2 ring-background shadow-md group-hover:ring-primary/20 transition-all">
+                      <AvatarImage 
+                        src={song.artists.image_url || undefined} 
+                        alt={song.artists.name}
+                        className="object-cover"
+                      />
+                      <AvatarFallback className="bg-gradient-to-br from-primary/20 to-accent/20 text-primary font-semibold">
+                        {song.artists.name.slice(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+
+                    {/* Song Info */}
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+                        {song.title}
+                      </h3>
+                      <p className="text-sm text-muted-foreground truncate">
+                        {song.artists.name}
+                        {song.album && <span className="text-muted-foreground/60"> • {song.album}</span>}
+                      </p>
+                    </div>
+
+                    {/* Indicators */}
+                    <div className="flex items-center gap-2">
+                      {song.youtube_url && (
+                        <div className="w-8 h-8 rounded-full bg-red-500/10 flex items-center justify-center" title="Has video">
+                          <Youtube className="h-4 w-4 text-red-500" />
+                        </div>
+                      )}
+                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Play className="h-4 w-4 text-primary ml-0.5" fill="currentColor" />
+                      </div>
+                    </div>
                   </Link>
                 ))}
               </div>
