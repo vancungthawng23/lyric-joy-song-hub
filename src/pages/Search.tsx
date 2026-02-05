@@ -187,54 +187,44 @@ export default function Search() {
         <div className="max-w-4xl mx-auto mb-8">
           {/* Mobile: Combined search with inline filter */}
           <div className="md:hidden">
-            <div className="relative flex items-center gap-2">
-              <div className="relative flex-1 min-w-0">
-                <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                <Input
-                  type="text"
-                  placeholder="Search songs..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-12 pr-32 h-12 text-base bg-card border-border/50 focus:border-primary w-full"
-                />
-                {/* Inline filter dropdown */}
-                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                  {searchQuery && (
-                    <button
-                      onClick={() => setSearchQuery('')}
-                      className="p-1 text-muted-foreground hover:text-foreground"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
-                  <Select value={selectedArtist} onValueChange={handleArtistChange}>
-                    <SelectTrigger className="h-8 w-auto gap-1 border-0 bg-muted/50 hover:bg-muted px-2 text-xs">
-                      <Filter className="h-3 w-3" />
-                      <SelectValue placeholder="All" />
-                    </SelectTrigger>
-                    <SelectContent 
-                      className="min-w-[180px]"
-                      position="popper"
-                      sideOffset={4}
-                    >
-                      <SelectItem value="all">All Artists</SelectItem>
-                      {artists?.map((artist) => (
-                        <SelectItem key={artist.id} value={artist.id}>
-                          {artist.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+            <div className="relative w-full">
+              <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <Input
+                type="text"
+                placeholder="Search songs..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-12 pr-32 h-12 text-base bg-card border-border/50 focus:border-primary w-full"
+              />
+              {/* Inline filter dropdown */}
+              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="p-1 text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+                <Select value={selectedArtist} onValueChange={handleArtistChange}>
+                  <SelectTrigger className="h-8 w-auto gap-1 border-0 bg-muted/50 hover:bg-muted px-2 text-xs">
+                    <Filter className="h-3 w-3" />
+                    <SelectValue placeholder="All" />
+                  </SelectTrigger>
+                  <SelectContent 
+                    className="min-w-[180px]"
+                    position="popper"
+                    sideOffset={4}
+                  >
+                    <SelectItem value="all">All Artists</SelectItem>
+                    {artists?.map((artist) => (
+                      <SelectItem key={artist.id} value={artist.id}>
+                        {artist.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={clearFilters}
-                className={`h-10 w-10 shrink-0 ${hasActiveFilters ? 'visible' : 'invisible'}`}
-              >
-                <X className="h-4 w-4" />
-              </Button>
             </div>
           </div>
 
