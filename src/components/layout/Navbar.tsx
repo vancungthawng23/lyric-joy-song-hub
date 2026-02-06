@@ -143,11 +143,6 @@ export function Navbar() {
             >
               <Bell className="w-4 h-4" />
               <span className="font-medium">Request</span>
-              {notificationCount && notificationCount > 0 && (
-                <Badge variant="destructive" className="h-5 min-w-5 px-1.5 flex items-center justify-center text-xs">
-                  {notificationCount}
-                </Badge>
-              )}
             </Link>
             {isAdmin && (
               <Link
@@ -265,11 +260,6 @@ export function Navbar() {
               >
                 <Bell className="w-5 h-5" />
                 <span className="font-medium">Request</span>
-                {notificationCount && notificationCount > 0 && (
-                  <Badge variant="destructive" className="h-5 min-w-5 px-1.5 flex items-center justify-center text-xs">
-                    {notificationCount}
-                  </Badge>
-                )}
               </Link>
               {isAdmin && (
                 <Link
