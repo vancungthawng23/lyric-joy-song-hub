@@ -1,6 +1,6 @@
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Calendar, Disc, Youtube, Eye } from 'lucide-react';
+import { ArrowLeft, Calendar, Disc, Youtube, Eye, Lock } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
@@ -21,7 +21,7 @@ const getLyricsContent = (lyrics: { content: string }[] | { content: string } | 
 
 export default function Song() {
   const { id } = useParams<{ id: string }>();
-  const { isAdmin } = useAuth();
+  const { isAdmin, user, signInWithGoogle } = useAuth();
 
   const { data: song, isLoading } = useQuery({
     queryKey: ['song', id],
@@ -216,17 +216,49 @@ export default function Song() {
                 />
               )}
             </div>
-            <div className="bg-card rounded-lg p-6 border border-border/50">
-              {getLyricsContent(song.lyrics) ? (
-                <div className="lyrics-text text-foreground/90 whitespace-pre-wrap">
-                  {getLyricsContent(song.lyrics)}
+
+            {user ? (
+              <div className="bg-card rounded-lg p-6 border border-border/50">
+                {getLyricsContent(song.lyrics) ? (
+                  <div className="lyrics-text text-foreground/90 whitespace-pre-wrap">
+                    {getLyricsContent(song.lyrics)}
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground text-center py-8">
+                    Lyrics not available yet. Check back soon!
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="relative rounded-lg overflow-hidden">
+                {/* Blurred preview */}
+                <div className="bg-card rounded-lg p-6 border border-border/50 blur-md select-none pointer-events-none" aria-hidden="true">
+                  <div className="lyrics-text text-foreground/90 whitespace-pre-wrap leading-relaxed">
+                    {getLyricsContent(song.lyrics)
+                      ? getLyricsContent(song.lyrics)
+                      : "Lorem ipsum dolor sit amet, consectetur adipiscing elit.\nSed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\nUt enim ad minim veniam, quis nostrud exercitation.\n\nDuis aute irure dolor in reprehenderit in voluptate.\nVelit esse cillum dolore eu fugiat nulla pariatur.\nExcepteur sint occaecat cupidatat non proident.\n\nSunt in culpa qui officia deserunt mollit anim id est laborum.\nLorem ipsum dolor sit amet, consectetur adipiscing elit.\nSed do eiusmod tempor incididunt ut labore."}
+                  </div>
                 </div>
-              ) : (
-                <p className="text-muted-foreground text-center py-8">
-                  Lyrics not available yet. Check back soon!
-                </p>
-              )}
-            </div>
+
+                {/* Sign-in overlay */}
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/60 backdrop-blur-sm rounded-lg">
+                  <div className="flex flex-col items-center gap-4 max-w-sm text-center px-6">
+                    <div className="w-16 h-16 rounded-full bg-primary/15 flex items-center justify-center">
+                      <Lock className="w-8 h-8 text-primary" />
+                    </div>
+                    <h3 className="text-xl font-display font-bold">
+                      Sign in to view lyrics
+                    </h3>
+                    <p className="text-muted-foreground text-sm">
+                      Create a free account to unlock full lyrics for all your favorite songs.
+                    </p>
+                    <Button onClick={signInWithGoogle} className="glow-effect mt-2">
+                      Sign in with Google
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
