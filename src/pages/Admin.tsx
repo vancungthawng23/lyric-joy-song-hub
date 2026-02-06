@@ -21,6 +21,7 @@ import { TopPagesChart } from '@/components/admin/TopPagesChart';
 import { RecentActivity } from '@/components/admin/RecentActivity';
 import { SponsorManagement } from '@/components/admin/SponsorManagement';
 import { SiteSettings } from '@/components/admin/SiteSettings';
+import { UserLocationsChart } from '@/components/admin/UserLocationsChart';
 interface SongRequest {
   id: string;
   user_id: string;
@@ -340,6 +341,9 @@ export default function Admin() {
               <VisitorChart />
               <TopPagesChart />
             </div>
+
+            {/* User Login Locations */}
+            <UserLocationsChart />
 
             {/* Recent Activity */}
             <RecentActivity />
