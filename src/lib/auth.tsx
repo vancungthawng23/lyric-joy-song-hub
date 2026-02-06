@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useRef, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { lovable } from '@/integrations/lovable';
@@ -14,11 +14,25 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Track login location
+async function trackLoginLocation(session: Session) {
+  try {
+    await supabase.functions.invoke('track-login-location', {
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+      },
+    });
+  } catch (error) {
+    console.error('Failed to track login location:', error);
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const hasTrackedLogin = useRef(false);
 
   useEffect(() => {
     // Set up auth state listener FIRST
@@ -28,6 +42,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(session?.user ?? null);
         
         if (session?.user) {
+          // Track login location on SIGNED_IN event (not on token refresh)
+          if (event === 'SIGNED_IN' && !hasTrackedLogin.current) {
+            hasTrackedLogin.current = true;
+            trackLoginLocation(session);
+          }
+          
           // Check if user is admin
           setTimeout(async () => {
             const { data } = await supabase
@@ -40,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }, 0);
         } else {
           setIsAdmin(false);
+          hasTrackedLogin.current = false;
         }
         
         setLoading(false);
