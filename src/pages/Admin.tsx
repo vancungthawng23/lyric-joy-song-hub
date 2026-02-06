@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Shield, Clock, CheckCircle, XCircle, LayoutDashboard, FileText, Plus, Youtube, Music, Megaphone, Settings } from 'lucide-react';
+import { Shield, Clock, CheckCircle, XCircle, LayoutDashboard, FileText, Plus, Youtube, Music, Megaphone, Settings, Mail } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Link } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
@@ -22,6 +22,7 @@ import { RecentActivity } from '@/components/admin/RecentActivity';
 import { SponsorManagement } from '@/components/admin/SponsorManagement';
 import { SiteSettings } from '@/components/admin/SiteSettings';
 import { UserLocationsChart } from '@/components/admin/UserLocationsChart';
+import { ContactSubmissions } from '@/components/admin/ContactSubmissions';
 interface SongRequest {
   id: string;
   user_id: string;
@@ -319,6 +320,10 @@ export default function Admin() {
                 <Megaphone className="h-4 w-4" />
                 <span className="hidden xs:inline">Sponsors</span>
               </TabsTrigger>
+              <TabsTrigger value="messages" className="flex items-center gap-2">
+                <Mail className="h-4 w-4" />
+                <span className="hidden xs:inline">Messages</span>
+              </TabsTrigger>
               <TabsTrigger value="settings" className="flex items-center gap-2">
                 <Settings className="h-4 w-4" />
                 <span className="hidden xs:inline">Settings</span>
@@ -577,6 +582,10 @@ export default function Admin() {
 
           <TabsContent value="sponsors">
             <SponsorManagement />
+          </TabsContent>
+
+          <TabsContent value="messages">
+            <ContactSubmissions />
           </TabsContent>
 
           <TabsContent value="settings">
