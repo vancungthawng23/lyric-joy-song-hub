@@ -13,7 +13,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const statusConfig = {
   pending: {
-    label: 'Pending',
+    label: 'Under Review',
     icon: Clock,
     variant: 'secondary' as const,
   },
@@ -69,6 +69,22 @@ export default function MyRequests() {
     enabled: !!user,
   });
 
+  // Mark notification as viewed mutation
+  const markViewedMutation = useMutation({
+    mutationFn: async (requestId: string) => {
+      const { error } = await supabase
+        .from('song_requests')
+        .update({ user_viewed_at: new Date().toISOString() })
+        .eq('id', requestId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-processed-notifications', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['unviewed-notifications-count'] });
+    },
+  });
+
   // Delete processed request mutation
   const deleteMutation = useMutation({
     mutationFn: async (requestId: string) => {
@@ -85,7 +101,26 @@ export default function MyRequests() {
     },
   });
 
-  // Auto-delete notifications after viewing for 3 seconds
+  // Delete notifications older than 24 hours on page load
+  useEffect(() => {
+    if (!user) return;
+
+    const deleteOldNotifications = async () => {
+      const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      
+      await supabase
+        .from('song_requests')
+        .delete()
+        .eq('user_id', user.id)
+        .neq('status', 'pending')
+        .not('user_viewed_at', 'is', null)
+        .lt('user_viewed_at', twentyFourHoursAgo);
+    };
+
+    deleteOldNotifications();
+  }, [user]);
+
+  // Mark notifications as viewed when displayed
   useEffect(() => {
     if (!processedNotifications || processedNotifications.length === 0) return;
 
@@ -102,14 +137,10 @@ export default function MyRequests() {
       return next;
     });
 
-    // Delete after 3 seconds delay
-    const timer = setTimeout(() => {
-      newlyViewed.forEach((notification) => {
-        deleteMutation.mutate(notification.id);
-      });
-    }, 3000);
-
-    return () => clearTimeout(timer);
+    // Mark as viewed in database (will be deleted after 24 hours)
+    newlyViewed.forEach((notification) => {
+      markViewedMutation.mutate(notification.id);
+    });
   }, [processedNotifications]);
 
   const handleDismiss = (requestId: string) => {
@@ -186,7 +217,7 @@ export default function MyRequests() {
                     </Button>
                   </div>
                   <p className="text-xs text-muted-foreground mt-2 ml-8">
-                    This notification will disappear automatically
+                    This notification will be removed in 24 hours
                   </p>
                 </Alert>
               );
