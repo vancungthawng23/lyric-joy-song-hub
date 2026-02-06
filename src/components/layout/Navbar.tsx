@@ -19,7 +19,6 @@ import { Badge } from '@/components/ui/badge';
 const navLinks = [
   { to: '/', label: 'Home', icon: Music },
   { to: '/search', label: 'Search', icon: Search },
-  { to: '/donate', label: 'Donate', icon: Heart },
   { to: '/contact', label: 'Contact', icon: Mail },
 ];
 

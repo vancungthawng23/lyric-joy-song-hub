@@ -1,4 +1,4 @@
-import { Search, Music2, Sparkles } from 'lucide-react';
+import { Search, Mail, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 
@@ -44,9 +44,9 @@ export function HeroSection() {
               </Link>
             </Button>
             <Button asChild variant="outline" size="lg" className="text-lg px-8">
-              <Link to="/donate">
-                <Music2 className="mr-2 h-5 w-5" />
-                Support Us
+              <Link to="/contact">
+                <Mail className="mr-2 h-5 w-5" />
+                Contact Us
               </Link>
             </Button>
           </div>
