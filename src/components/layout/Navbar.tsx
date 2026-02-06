@@ -193,10 +193,10 @@ export function Navbar() {
                   </div>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <Link to="/my-requests" className="cursor-pointer flex items-center justify-between">
+                    <Link to={requestLinkTo} className="cursor-pointer flex items-center justify-between">
                       <span className="flex items-center">
                         <User className="mr-2 h-4 w-4" />
-                        My Requests
+                        {pendingCount && pendingCount > 0 || notificationCount && notificationCount > 0 ? 'My Requests' : 'Request a Song'}
                       </span>
                       {notificationCount && notificationCount > 0 && (
                         <Badge variant="destructive" className="ml-2 h-5 min-w-5 px-1.5 flex items-center justify-center">
