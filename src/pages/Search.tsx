@@ -1,7 +1,7 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Search as SearchIcon, Filter, X, Music, Play, Youtube, ChevronLeft, ChevronRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
 import { Input } from '@/components/ui/input';
@@ -37,24 +37,49 @@ interface Artist {
 const ITEMS_PER_PAGE = 10;
 
 export default function Search() {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedArtist, setSelectedArtist] = useState<string>('all');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  
+  // Read state from URL params
+  const searchQuery = searchParams.get('q') || '';
+  const selectedArtist = searchParams.get('artist') || 'all';
+  const currentPage = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+  
+  // Local state for input (immediate feedback while typing)
+  const [inputValue, setInputValue] = useState(searchQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(searchQuery);
 
-  // Debounce search input
+  // Helper to update URL params
+  const updateSearchParams = useCallback((updates: Record<string, string | null>) => {
+    const newParams = new URLSearchParams(searchParams);
+    Object.entries(updates).forEach(([key, value]) => {
+      if (value === null || value === '' || value === 'all' || (key === 'page' && value === '1')) {
+        newParams.delete(key);
+      } else {
+        newParams.set(key, value);
+      }
+    });
+    setSearchParams(newParams, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  // Debounce search input and sync to URL
   useMemo(() => {
     const timer = setTimeout(() => {
-      setDebouncedQuery(searchQuery);
-      setCurrentPage(1); // Reset to first page on new search
+      setDebouncedQuery(inputValue);
+      if (inputValue !== searchQuery) {
+        updateSearchParams({ q: inputValue, page: null });
+      }
     }, 300);
     return () => clearTimeout(timer);
+  }, [inputValue]);
+
+  // Sync input value when URL changes (e.g., browser back/forward)
+  useMemo(() => {
+    setInputValue(searchQuery);
   }, [searchQuery]);
 
   // Reset page when artist filter changes
   const handleArtistChange = (value: string) => {
-    setSelectedArtist(value);
-    setCurrentPage(1);
+    updateSearchParams({ artist: value, page: null });
   };
 
   // Fetch all artists for filter dropdown
@@ -158,14 +183,14 @@ export default function Search() {
   }, [mergedSongs, currentPage]);
 
   const goToPage = (page: number) => {
-    setCurrentPage(Math.max(1, Math.min(page, totalPages)));
+    const validPage = Math.max(1, Math.min(page, totalPages));
+    updateSearchParams({ page: validPage.toString() });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const clearFilters = () => {
-    setSearchQuery('');
-    setSelectedArtist('all');
-    setCurrentPage(1);
+    setInputValue('');
+    setSearchParams({}, { replace: true });
   };
 
   const hasActiveFilters = searchQuery || (selectedArtist && selectedArtist !== 'all');
@@ -192,15 +217,15 @@ export default function Search() {
               <Input
                 type="text"
                 placeholder="Search songs..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
                 className="pl-12 pr-32 h-12 text-base bg-card border-border/50 focus:border-primary w-full"
               />
               {/* Inline filter dropdown */}
               <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                {searchQuery && (
+                {inputValue && (
                   <button
-                    onClick={() => setSearchQuery('')}
+                    onClick={() => { setInputValue(''); updateSearchParams({ q: null, page: null }); }}
                     className="p-1 text-muted-foreground hover:text-foreground"
                   >
                     <X className="h-4 w-4" />
@@ -235,13 +260,13 @@ export default function Search() {
               <Input
                 type="text"
                 placeholder="Search by song title or artist..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
                 className="pl-12 h-12 text-lg bg-card border-border/50 focus:border-primary"
               />
-              {searchQuery && (
+              {inputValue && (
                 <button
-                  onClick={() => setSearchQuery('')}
+                  onClick={() => { setInputValue(''); updateSearchParams({ q: null, page: null }); }}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <X className="h-5 w-5" />
