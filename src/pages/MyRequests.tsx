@@ -52,40 +52,22 @@ export default function MyRequests() {
     enabled: !!user,
   });
 
-  // Fetch processed notifications (unviewed OR viewed within 24 hours)
+  // Fetch processed notifications (unviewed only)
   const { data: processedNotifications, isLoading: isLoadingNotifications } = useQuery({
     queryKey: ['my-processed-notifications', user?.id],
     queryFn: async () => {
-      const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      
       const { data, error } = await supabase
         .from('song_requests')
         .select('*')
         .eq('user_id', user!.id)
         .neq('status', 'pending')
-        .or(`user_viewed_at.is.null,user_viewed_at.gt.${twentyFourHoursAgo}`)
+        .is('user_viewed_at', null)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       return data;
     },
     enabled: !!user,
-  });
-
-  // Mark notification as viewed mutation (don't invalidate immediately to keep showing)
-  const markViewedMutation = useMutation({
-    mutationFn: async (requestId: string) => {
-      const { error } = await supabase
-        .from('song_requests')
-        .update({ user_viewed_at: new Date().toISOString() })
-        .eq('id', requestId);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      // Only invalidate the unviewed count for navbar badge
-      queryClient.invalidateQueries({ queryKey: ['unviewed-notifications-count'] });
-    },
   });
 
   // Delete processed request mutation
@@ -104,26 +86,7 @@ export default function MyRequests() {
     },
   });
 
-  // Delete notifications older than 24 hours on page load
-  useEffect(() => {
-    if (!user) return;
-
-    const deleteOldNotifications = async () => {
-      const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      
-      await supabase
-        .from('song_requests')
-        .delete()
-        .eq('user_id', user.id)
-        .neq('status', 'pending')
-        .not('user_viewed_at', 'is', null)
-        .lt('user_viewed_at', twentyFourHoursAgo);
-    };
-
-    deleteOldNotifications();
-  }, [user]);
-
-  // Mark notifications as viewed when displayed
+  // Auto-delete notifications after 30 seconds of viewing
   useEffect(() => {
     if (!processedNotifications || processedNotifications.length === 0) return;
 
@@ -140,10 +103,14 @@ export default function MyRequests() {
       return next;
     });
 
-    // Mark as viewed in database (will be deleted after 24 hours)
-    newlyViewed.forEach((notification) => {
-      markViewedMutation.mutate(notification.id);
-    });
+    // Delete after 30 seconds
+    const timer = setTimeout(() => {
+      newlyViewed.forEach((notification) => {
+        deleteMutation.mutate(notification.id);
+      });
+    }, 30000);
+
+    return () => clearTimeout(timer);
   }, [processedNotifications]);
 
   const handleDismiss = (requestId: string) => {
@@ -220,7 +187,7 @@ export default function MyRequests() {
                     </Button>
                   </div>
                   <p className="text-xs text-muted-foreground mt-2 ml-8">
-                    This notification will be removed in 24 hours
+                    This notification will disappear in 30 seconds
                   </p>
                 </Alert>
               );
