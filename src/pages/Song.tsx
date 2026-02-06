@@ -192,7 +192,7 @@ export default function Song() {
                 <Youtube className="h-5 w-5 text-red-500" />
                 <h2 className="text-xl font-display font-semibold">Listen</h2>
               </div>
-              <YouTubeEmbed url={song.youtube_url} title={song.title} />
+              <YouTubeEmbed url={song.youtube_url} title={song.title} songId={song.id} />
             </div>
           )}
 
