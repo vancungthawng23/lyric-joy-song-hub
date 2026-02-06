@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Shield, Clock, CheckCircle, XCircle, LayoutDashboard, FileText, Plus, Youtube, Music, Megaphone, Settings, Mail } from 'lucide-react';
+import { Shield, Clock, CheckCircle, XCircle, LayoutDashboard, FileText, Plus, Youtube, Music, Megaphone, Settings, Mail, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Link } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
@@ -263,6 +263,25 @@ export default function Admin() {
     },
     onError: (error: any) => {
       toast.error(error.message || 'Failed to add lyrics');
+    },
+  });
+
+  // Delete processed request mutation
+  const deleteRequestMutation = useMutation({
+    mutationFn: async (requestId: string) => {
+      const { error } = await supabase
+        .from('song_requests')
+        .delete()
+        .eq('id', requestId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-requests'] });
+      toast.success('Request deleted');
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to delete request');
     },
   });
 
