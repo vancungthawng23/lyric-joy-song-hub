@@ -274,34 +274,34 @@ export default function Search() {
               )}
             </div>
 
-            <div className="flex gap-3 shrink-0">
-              <Select value={selectedArtist} onValueChange={handleArtistChange}>
-                <SelectTrigger className="w-[200px] h-12 bg-card border-border/50">
-                  <Filter className="h-4 w-4 mr-2 text-muted-foreground" />
-                  <SelectValue placeholder="All Artists" />
-                </SelectTrigger>
-                <SelectContent 
-                  className="w-[var(--radix-select-trigger-width)]"
-                  position="popper"
-                  sideOffset={4}
-                >
-                  <SelectItem value="all">All Artists</SelectItem>
-                  {artists?.map((artist) => (
-                    <SelectItem key={artist.id} value={artist.id}>
-                      {artist.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <Select value={selectedArtist} onValueChange={handleArtistChange}>
+              <SelectTrigger className="w-[200px] h-12 bg-card border-border/50 shrink-0">
+                <Filter className="h-4 w-4 mr-2 text-muted-foreground" />
+                <SelectValue placeholder="All Artists" />
+              </SelectTrigger>
+              <SelectContent 
+                className="w-[var(--radix-select-trigger-width)]"
+                position="popper"
+                sideOffset={4}
+              >
+                <SelectItem value="all">All Artists</SelectItem>
+                {artists?.map((artist) => (
+                  <SelectItem key={artist.id} value={artist.id}>
+                    {artist.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
+            {hasActiveFilters && (
               <Button
                 variant="outline"
                 onClick={clearFilters}
-                className={`h-12 px-4 ${hasActiveFilters ? 'visible' : 'invisible'}`}
+                className="h-12 px-4 shrink-0"
               >
                 Clear
               </Button>
-            </div>
+            )}
           </div>
         </div>
 
