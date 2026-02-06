@@ -564,8 +564,8 @@ export default function Admin() {
                       return (
                         <Card key={request.id} className="border-border/50 bg-card/50">
                           <CardContent className="p-6">
-                            <div className="flex items-start justify-between">
-                              <div>
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-3 mb-2">
                                   <h3 className="font-semibold">{request.song_title}</h3>
                                   <Badge className={config.color}>
@@ -580,9 +580,20 @@ export default function Admin() {
                                   </p>
                                 )}
                               </div>
-                              <span className="text-xs text-muted-foreground">
-                                {new Date(request.created_at).toLocaleDateString()}
-                              </span>
+                              <div className="flex items-center gap-3">
+                                <span className="text-xs text-muted-foreground">
+                                  {new Date(request.created_at).toLocaleDateString()}
+                                </span>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                                  onClick={() => deleteRequestMutation.mutate(request.id)}
+                                  disabled={deleteRequestMutation.isPending}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
                             </div>
                           </CardContent>
                         </Card>
