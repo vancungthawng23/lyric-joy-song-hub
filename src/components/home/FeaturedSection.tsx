@@ -8,19 +8,37 @@ interface Artist {
   id: string;
   name: string;
   image_url: string | null;
+  total_views: number;
 }
 
 export function FeaturedSection() {
   const { data: featuredArtists, isLoading: loadingArtists } = useQuery({
-    queryKey: ['featured-artists'],
+    queryKey: ['popular-artists-by-views'],
     queryFn: async () => {
+      // Fetch all artists with their songs' view counts
       const { data, error } = await supabase
         .from('artists')
-        .select('id, name, image_url')
-        .limit(6);
+        .select(`
+          id, 
+          name, 
+          image_url,
+          songs (view_count)
+        `);
       
       if (error) throw error;
-      return data as Artist[];
+      
+      // Calculate total view count per artist and sort
+      const artistsWithViews = (data || []).map(artist => ({
+        id: artist.id,
+        name: artist.name,
+        image_url: artist.image_url,
+        total_views: (artist.songs || []).reduce((sum: number, song: { view_count: number }) => sum + (song.view_count || 0), 0),
+      }));
+      
+      // Sort by total views descending and take top 6
+      return artistsWithViews
+        .sort((a, b) => b.total_views - a.total_views)
+        .slice(0, 6) as Artist[];
     },
   });
 
