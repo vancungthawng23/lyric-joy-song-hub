@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { RequestForm } from '@/components/request/RequestForm';
 
 const statusConfig = {
   pending: {
@@ -287,21 +288,7 @@ export default function MyRequests() {
             })}
           </div>
         ) : (
-          <div className="text-center py-20">
-            <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
-              <Music className="w-10 h-10 text-muted-foreground" />
-            </div>
-            <h2 className="text-xl font-semibold mb-2">No pending requests</h2>
-            <p className="text-muted-foreground mb-6">
-              Submit a song request to see it here
-            </p>
-            <Button asChild className="glow-effect">
-              <Link to="/request">
-                <Plus className="mr-2 h-4 w-4" />
-                New Request
-              </Link>
-            </Button>
-          </div>
+          <RequestForm compact />
         )}
       </div>
     </Layout>
