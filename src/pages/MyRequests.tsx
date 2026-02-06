@@ -51,16 +51,18 @@ export default function MyRequests() {
     enabled: !!user,
   });
 
-  // Fetch processed notifications (unviewed)
+  // Fetch processed notifications (unviewed OR viewed within 24 hours)
   const { data: processedNotifications, isLoading: isLoadingNotifications } = useQuery({
     queryKey: ['my-processed-notifications', user?.id],
     queryFn: async () => {
+      const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      
       const { data, error } = await supabase
         .from('song_requests')
         .select('*')
         .eq('user_id', user!.id)
         .neq('status', 'pending')
-        .is('user_viewed_at', null)
+        .or(`user_viewed_at.is.null,user_viewed_at.gt.${twentyFourHoursAgo}`)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -69,7 +71,7 @@ export default function MyRequests() {
     enabled: !!user,
   });
 
-  // Mark notification as viewed mutation
+  // Mark notification as viewed mutation (don't invalidate immediately to keep showing)
   const markViewedMutation = useMutation({
     mutationFn: async (requestId: string) => {
       const { error } = await supabase
@@ -80,7 +82,7 @@ export default function MyRequests() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['my-processed-notifications', user?.id] });
+      // Only invalidate the unviewed count for navbar badge
       queryClient.invalidateQueries({ queryKey: ['unviewed-notifications-count'] });
     },
   });
