@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useToast } from '@/hooks/use-toast';
 import { Save, Globe, Upload, X, Loader2, Circle, Square, RectangleHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ImageCropDialog } from '@/components/shared/ImageCropDialog';
 
 interface SiteSettings {
   id: string;
@@ -34,6 +35,9 @@ export function SiteSettings() {
   const [logoUrl, setLogoUrl] = useState('');
   const [logoShape, setLogoShape] = useState<LogoShape>('rounded');
   const [isUploading, setIsUploading] = useState(false);
+  const [cropDialogOpen, setCropDialogOpen] = useState(false);
+  const [pendingImageSrc, setPendingImageSrc] = useState<string | null>(null);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
 
   const { data: settings, isLoading } = useQuery({
     queryKey: ['site-settings'],
@@ -55,7 +59,10 @@ export function SiteSettings() {
     }
   }, [settings]);
 
-  const handleFileUpload = async (file: File) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
     if (!ALLOWED_TYPES.includes(file.type)) {
       toast({
         title: 'Invalid file type',
@@ -74,8 +81,33 @@ export function SiteSettings() {
       return;
     }
 
-    setIsUploading(true);
+    // For SVGs, skip cropping
+    if (file.type === 'image/svg+xml') {
+      uploadFile(file);
+      return;
+    }
 
+    // Show crop dialog for raster images
+    const reader = new FileReader();
+    reader.onload = () => {
+      setPendingImageSrc(reader.result as string);
+      setPendingFile(file);
+      setCropDialogOpen(true);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleCropComplete = async (croppedBlob: Blob) => {
+    setCropDialogOpen(false);
+    setPendingImageSrc(null);
+    const ext = pendingFile?.name.split('.').pop() || 'jpg';
+    const croppedFile = new File([croppedBlob], `cropped-logo.${ext}`, { type: 'image/jpeg' });
+    setPendingFile(null);
+    await uploadFile(croppedFile);
+  };
+
+  const uploadFile = async (file: File) => {
+    setIsUploading(true);
     try {
       const fileExt = file.name.split('.').pop();
       const fileName = `logo-${Date.now()}.${fileExt}`;
@@ -104,13 +136,6 @@ export function SiteSettings() {
       });
     } finally {
       setIsUploading(false);
-    }
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      handleFileUpload(file);
     }
   };
 
@@ -318,6 +343,23 @@ export function SiteSettings() {
           {updateMutation.isPending ? 'Saving...' : 'Save Settings'}
         </Button>
       </CardContent>
+
+      {pendingImageSrc && (
+        <ImageCropDialog
+          open={cropDialogOpen}
+          imageSrc={pendingImageSrc}
+          onClose={() => {
+            setCropDialogOpen(false);
+            setPendingImageSrc(null);
+            setPendingFile(null);
+            if (fileInputRef.current) fileInputRef.current.value = '';
+          }}
+          onCropComplete={handleCropComplete}
+          aspectRatio={1}
+          cropShape={logoShape === 'circle' ? 'round' : 'rect'}
+          title="Adjust Logo"
+        />
+      )}
     </Card>
   );
 }
