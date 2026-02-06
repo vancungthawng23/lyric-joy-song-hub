@@ -19,7 +19,6 @@ import { Badge } from '@/components/ui/badge';
 const navLinks = [
   { to: '/', label: 'Home', icon: Music },
   { to: '/search', label: 'Search', icon: Search },
-  { to: '/request', label: 'Request', icon: Bell },
   { to: '/donate', label: 'Donate', icon: Heart },
   { to: '/contact', label: 'Contact', icon: Mail },
 ];
@@ -68,6 +67,28 @@ export function Navbar() {
     refetchInterval: 30000, // Refetch every 30 seconds
   });
 
+  // Query for pending requests count
+  const { data: pendingCount } = useQuery({
+    queryKey: ['pending-requests-count', user?.id],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from('song_requests')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', user!.id)
+        .eq('status', 'pending');
+
+      if (error) throw error;
+      return count || 0;
+    },
+    enabled: !!user,
+    refetchInterval: 30000,
+  });
+
+  // Determine request link destination
+  const requestLinkTo = user && (pendingCount && pendingCount > 0 || notificationCount && notificationCount > 0) 
+    ? '/my-requests' 
+    : '/request';
+
   const siteTitle = siteSettings?.site_title || 'Vakok Lyric';
   const logoUrl = siteSettings?.logo_url;
   const logoShape = siteSettings?.logo_shape;
@@ -111,6 +132,23 @@ export function Navbar() {
                 <span className="font-medium">{label}</span>
               </Link>
             ))}
+            {/* Request link with dynamic destination */}
+            <Link
+              to={requestLinkTo}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 ${
+                isActive('/request') || isActive('/my-requests')
+                  ? 'bg-primary/20 text-primary'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+              }`}
+            >
+              <Bell className="w-4 h-4" />
+              <span className="font-medium">Request</span>
+              {notificationCount && notificationCount > 0 && (
+                <Badge variant="destructive" className="h-5 min-w-5 px-1.5 flex items-center justify-center text-xs">
+                  {notificationCount}
+                </Badge>
+              )}
+            </Link>
             {isAdmin && (
               <Link
                 to="/admin"
@@ -215,6 +253,24 @@ export function Navbar() {
                   <span className="font-medium">{label}</span>
                 </Link>
               ))}
+              {/* Request link with dynamic destination - Mobile */}
+              <Link
+                to={requestLinkTo}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
+                  isActive('/request') || isActive('/my-requests')
+                    ? 'bg-primary/20 text-primary'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                }`}
+              >
+                <Bell className="w-5 h-5" />
+                <span className="font-medium">Request</span>
+                {notificationCount && notificationCount > 0 && (
+                  <Badge variant="destructive" className="h-5 min-w-5 px-1.5 flex items-center justify-center text-xs">
+                    {notificationCount}
+                  </Badge>
+                )}
+              </Link>
               {isAdmin && (
                 <Link
                   to="/admin"
