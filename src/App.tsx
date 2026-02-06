@@ -9,7 +9,6 @@ import Index from "./pages/Index";
 import Search from "./pages/Search";
 import Song from "./pages/Song";
 import Artist from "./pages/Artist";
-import Donate from "./pages/Donate";
 import Request from "./pages/Request";
 import MyRequests from "./pages/MyRequests";
 import Admin from "./pages/Admin";
@@ -28,7 +27,7 @@ function AppRoutes() {
       <Route path="/search" element={<Search />} />
       <Route path="/song/:id" element={<Song />} />
       <Route path="/artist/:id" element={<Artist />} />
-      <Route path="/donate" element={<Donate />} />
+      
       <Route path="/request" element={<Request />} />
       <Route path="/my-requests" element={<MyRequests />} />
       <Route path="/admin" element={<Admin />} />
