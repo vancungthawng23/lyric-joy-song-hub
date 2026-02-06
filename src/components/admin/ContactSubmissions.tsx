@@ -23,8 +23,10 @@ import { toast } from 'sonner';
 
 interface ContactSubmission {
   id: string;
-  name: string;
+  first_name: string;
+  last_name: string;
   email: string;
+  phone_number: string;
   subject: string;
   message: string;
   status: string;
@@ -112,10 +114,13 @@ export function ContactSubmissions() {
                 </Badge>
               </div>
               <p className="text-sm text-muted-foreground">
-                From: <span className="font-medium text-foreground">{submission.name}</span>{' '}
+                From: <span className="font-medium text-foreground">{submission.first_name} {submission.last_name}</span>{' '}
                 <a href={`mailto:${submission.email}`} className="text-primary hover:underline">
                   ({submission.email})
                 </a>
+                {submission.phone_number && (
+                  <span className="ml-2">📞 {submission.phone_number}</span>
+                )}
               </p>
             </div>
             <span className="text-xs text-muted-foreground shrink-0">

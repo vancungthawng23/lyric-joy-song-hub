@@ -46,9 +46,11 @@ export type Database = {
           admin_reply: string | null
           created_at: string
           email: string
+          first_name: string
           id: string
+          last_name: string
           message: string
-          name: string
+          phone_number: string
           replied_at: string | null
           replied_by: string | null
           status: string
@@ -59,9 +61,11 @@ export type Database = {
           admin_reply?: string | null
           created_at?: string
           email: string
+          first_name?: string
           id?: string
+          last_name?: string
           message: string
-          name: string
+          phone_number?: string
           replied_at?: string | null
           replied_by?: string | null
           status?: string
@@ -72,9 +76,11 @@ export type Database = {
           admin_reply?: string | null
           created_at?: string
           email?: string
+          first_name?: string
           id?: string
+          last_name?: string
           message?: string
-          name?: string
+          phone_number?: string
           replied_at?: string | null
           replied_by?: string | null
           status?: string
