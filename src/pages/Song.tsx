@@ -1,6 +1,6 @@
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Music, Calendar, Disc, Youtube } from 'lucide-react';
+import { ArrowLeft, Calendar, Disc, Youtube, Eye } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
@@ -35,6 +35,7 @@ export default function Song() {
           album,
           release_year,
           youtube_url,
+          view_count,
           artists (
             id,
             name,
@@ -166,7 +167,7 @@ export default function Song() {
               </Link>
 
               {/* Metadata inline */}
-              {(song.album || song.release_year) && (
+              {(song.album || song.release_year || song.view_count > 0) && (
                 <div className="flex items-center gap-3 text-sm text-muted-foreground border-l border-border pl-4">
                   {song.album && (
                     <div className="flex items-center gap-1.5">
@@ -178,6 +179,12 @@ export default function Song() {
                     <div className="flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5" />
                       <span>{song.release_year}</span>
+                    </div>
+                  )}
+                  {song.view_count > 0 && (
+                    <div className="flex items-center gap-1.5">
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>{song.view_count.toLocaleString()} {song.view_count === 1 ? 'view' : 'views'}</span>
                     </div>
                   )}
                 </div>
