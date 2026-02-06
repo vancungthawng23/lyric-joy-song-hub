@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Music, Search, Heart, Menu, X, User, LogOut, Shield } from 'lucide-react';
+import { Music, Search, Heart, Menu, X, User, LogOut, Shield, Mail } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ const navLinks = [
   { to: '/', label: 'Home', icon: Music },
   { to: '/search', label: 'Search', icon: Search },
   { to: '/donate', label: 'Donate', icon: Heart },
+  { to: '/contact', label: 'Contact', icon: Mail },
 ];
 
 const getShapeClass = (shape: string | undefined) => {
