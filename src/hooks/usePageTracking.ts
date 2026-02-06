@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 
 const VISITOR_ID_KEY = 'lyrix_visitor_id';
+const TRACKED_PAGES = ['/', '/search'];
 
 function getOrCreateVisitorId(): string {
   let visitorId = localStorage.getItem(VISITOR_ID_KEY);
@@ -17,8 +18,21 @@ function getOrCreateVisitorId(): string {
 
 export function usePageTracking() {
   const location = useLocation();
+  const lastTrackedRef = useRef<string | null>(null);
 
   useEffect(() => {
+    // Only track home and search pages
+    if (!TRACKED_PAGES.includes(location.pathname)) {
+      return;
+    }
+
+    // Prevent double tracking (React StrictMode runs effects twice)
+    const trackKey = `${location.pathname}-${Date.now()}`;
+    if (lastTrackedRef.current === location.pathname) {
+      return;
+    }
+    lastTrackedRef.current = location.pathname;
+
     const trackVisit = async () => {
       const visitorId = getOrCreateVisitorId();
       
