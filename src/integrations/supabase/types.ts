@@ -240,6 +240,7 @@ export type Database = {
           release_year: number | null
           title: string
           updated_at: string
+          view_count: number
           youtube_url: string | null
         }
         Insert: {
@@ -252,6 +253,7 @@ export type Database = {
           release_year?: number | null
           title: string
           updated_at?: string
+          view_count?: number
           youtube_url?: string | null
         }
         Update: {
@@ -264,6 +266,7 @@ export type Database = {
           release_year?: number | null
           title?: string
           updated_at?: string
+          view_count?: number
           youtube_url?: string | null
         }
         Relationships: [
@@ -335,6 +338,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      increment_song_view_count: {
+        Args: { song_id: string }
+        Returns: undefined
       }
     }
     Enums: {
