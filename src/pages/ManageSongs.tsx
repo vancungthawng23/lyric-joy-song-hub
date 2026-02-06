@@ -58,6 +58,7 @@ export default function ManageSongs() {
   const [isAddArtistOpen, setIsAddArtistOpen] = useState(false);
   const [isEditArtistOpen, setIsEditArtistOpen] = useState(false);
   const [songToDelete, setSongToDelete] = useState<Song | null>(null);
+  const [artistToDelete, setArtistToDelete] = useState<Artist | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   
   // New song form state
@@ -272,6 +273,59 @@ export default function ManageSongs() {
     },
   });
 
+  // Delete artist mutation (cascade delete lyrics, songs, then artist)
+  const deleteArtistMutation = useMutation({
+    mutationFn: async (artistId: string) => {
+      // First get all song IDs for this artist
+      const { data: songs, error: fetchError } = await supabase
+        .from('songs')
+        .select('id')
+        .eq('artist_id', artistId);
+
+      if (fetchError) throw fetchError;
+
+      if (songs && songs.length > 0) {
+        const songIds = songs.map((s) => s.id);
+
+        // Delete all lyrics for these songs
+        const { error: lyricsError } = await supabase
+          .from('lyrics')
+          .delete()
+          .in('song_id', songIds);
+
+        if (lyricsError) throw lyricsError;
+
+        // Delete all songs
+        const { error: songsError } = await supabase
+          .from('songs')
+          .delete()
+          .eq('artist_id', artistId);
+
+        if (songsError) throw songsError;
+      }
+
+      // Finally delete the artist
+      const { error: artistError } = await supabase
+        .from('artists')
+        .delete()
+        .eq('id', artistId);
+
+      if (artistError) throw artistError;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['search-artists-admin'] });
+      queryClient.invalidateQueries({ queryKey: ['all-artists'] });
+      toast.success('Artist and all their songs deleted successfully');
+      setArtistToDelete(null);
+      if (selectedArtist?.id === artistToDelete?.id) {
+        setSelectedArtist(null);
+      }
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to delete artist');
+    },
+  });
+
   const handleSelectArtist = (artist: Artist) => {
     setSelectedArtist(artist);
     setArtistSearch('');
@@ -450,13 +504,23 @@ export default function ManageSongs() {
                         <p className="text-sm text-muted-foreground">Hover photo to change</p>
                       </div>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setSelectedArtist(null)}
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        onClick={() => setArtistToDelete(selectedArtist)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setSelectedArtist(null)}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               )}
@@ -752,6 +816,27 @@ export default function ManageSongs() {
             </div>
           </DialogContent>
         </Dialog>
+
+        {/* Delete Artist Confirmation Dialog */}
+        <AlertDialog open={!!artistToDelete} onOpenChange={() => setArtistToDelete(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete Artist</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to delete "{artistToDelete?.name}"? This will also permanently delete <strong>all their songs and lyrics</strong>. This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => artistToDelete && deleteArtistMutation.mutate(artistToDelete.id)}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                {deleteArtistMutation.isPending ? 'Deleting...' : 'Delete Artist'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </Layout>
   );

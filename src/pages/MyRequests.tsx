@@ -1,6 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Clock, CheckCircle, XCircle, Plus, Music } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Clock, CheckCircle, XCircle, Plus, Music, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const statusConfig = {
   pending: {
@@ -29,14 +31,18 @@ const statusConfig = {
 
 export default function MyRequests() {
   const { user, signInWithGoogle } = useAuth();
+  const queryClient = useQueryClient();
+  const [viewedNotifications, setViewedNotifications] = useState<Set<string>>(new Set());
 
-  const { data: requests, isLoading } = useQuery({
-    queryKey: ['my-requests', user?.id],
+  // Fetch pending requests
+  const { data: pendingRequests, isLoading: isLoadingPending } = useQuery({
+    queryKey: ['my-pending-requests', user?.id],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('song_requests')
         .select('*')
         .eq('user_id', user!.id)
+        .eq('status', 'pending')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -44,6 +50,73 @@ export default function MyRequests() {
     },
     enabled: !!user,
   });
+
+  // Fetch processed notifications (unviewed)
+  const { data: processedNotifications, isLoading: isLoadingNotifications } = useQuery({
+    queryKey: ['my-processed-notifications', user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('song_requests')
+        .select('*')
+        .eq('user_id', user!.id)
+        .neq('status', 'pending')
+        .is('user_viewed_at', null)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
+
+  // Delete processed request mutation
+  const deleteMutation = useMutation({
+    mutationFn: async (requestId: string) => {
+      const { error } = await supabase
+        .from('song_requests')
+        .delete()
+        .eq('id', requestId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-processed-notifications', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['unviewed-notifications-count'] });
+    },
+  });
+
+  // Auto-delete notifications after viewing for 3 seconds
+  useEffect(() => {
+    if (!processedNotifications || processedNotifications.length === 0) return;
+
+    const newlyViewed = processedNotifications.filter(
+      (n) => !viewedNotifications.has(n.id)
+    );
+
+    if (newlyViewed.length === 0) return;
+
+    // Mark as viewed locally immediately
+    setViewedNotifications((prev) => {
+      const next = new Set(prev);
+      newlyViewed.forEach((n) => next.add(n.id));
+      return next;
+    });
+
+    // Delete after 3 seconds delay
+    const timer = setTimeout(() => {
+      newlyViewed.forEach((notification) => {
+        deleteMutation.mutate(notification.id);
+      });
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [processedNotifications]);
+
+  const handleDismiss = (requestId: string) => {
+    deleteMutation.mutate(requestId);
+  };
+
+  const isLoading = isLoadingPending || isLoadingNotifications;
 
   if (!user) {
     return (
@@ -69,11 +142,67 @@ export default function MyRequests() {
   return (
     <Layout>
       <div className="container mx-auto px-4 py-12">
+        {/* Processed Notifications */}
+        {processedNotifications && processedNotifications.length > 0 && (
+          <div className="mb-8 space-y-3">
+            {processedNotifications.map((notification) => {
+              const isApproved = notification.status === 'approved';
+              return (
+                <Alert
+                  key={notification.id}
+                  variant={isApproved ? 'default' : 'destructive'}
+                  className={`relative ${isApproved ? 'border-green-500/50 bg-green-500/10' : ''}`}
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-start gap-3">
+                      {isApproved ? (
+                        <CheckCircle className="h-5 w-5 text-green-500 mt-0.5" />
+                      ) : (
+                        <XCircle className="h-5 w-5 mt-0.5" />
+                      )}
+                      <div>
+                        <AlertTitle className="mb-1">
+                          {isApproved
+                            ? `Your request for "${notification.song_title}" was approved!`
+                            : `Your request for "${notification.song_title}" was not approved`}
+                        </AlertTitle>
+                        <AlertDescription className="text-sm">
+                          <span className="text-muted-foreground">by {notification.artist_name}</span>
+                          {notification.admin_notes && (
+                            <p className="mt-1 text-foreground/80">
+                              <span className="font-medium">Note:</span> {notification.admin_notes}
+                            </p>
+                          )}
+                        </AlertDescription>
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="shrink-0 h-8 w-8"
+                      onClick={() => handleDismiss(notification.id)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2 ml-8">
+                    This notification will disappear automatically
+                  </p>
+                </Alert>
+              );
+            })}
+          </div>
+        )}
+
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
           <div>
             <h1 className="text-3xl font-display font-bold">My Requests</h1>
-            <p className="text-muted-foreground">Track the status of your song requests</p>
+            <p className="text-muted-foreground">
+              {pendingRequests && pendingRequests.length > 0
+                ? `You have ${pendingRequests.length} pending request${pendingRequests.length > 1 ? 's' : ''}`
+                : 'Track the status of your song requests'}
+            </p>
           </div>
           <Button asChild className="glow-effect">
             <Link to="/request">
@@ -83,17 +212,17 @@ export default function MyRequests() {
           </Button>
         </div>
 
-        {/* Requests List */}
+        {/* Pending Requests List */}
         {isLoading ? (
           <div className="space-y-4">
             {Array.from({ length: 3 }).map((_, i) => (
               <Skeleton key={i} className="h-24 w-full rounded-lg" />
             ))}
           </div>
-        ) : requests && requests.length > 0 ? (
+        ) : pendingRequests && pendingRequests.length > 0 ? (
           <div className="space-y-4">
-            {requests.map((request) => {
-              const config = statusConfig[request.status as keyof typeof statusConfig];
+            {pendingRequests.map((request) => {
+              const config = statusConfig.pending;
               const StatusIcon = config.icon;
 
               return (
@@ -114,12 +243,6 @@ export default function MyRequests() {
                             {request.additional_info}
                           </p>
                         )}
-                        {request.admin_notes && request.status !== 'pending' && (
-                          <div className="mt-3 p-3 rounded bg-muted/50 text-sm">
-                            <span className="font-medium">Admin note: </span>
-                            {request.admin_notes}
-                          </div>
-                        )}
                       </div>
                       <div className="text-sm text-muted-foreground">
                         {new Date(request.created_at).toLocaleDateString()}
@@ -135,9 +258,9 @@ export default function MyRequests() {
             <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
               <Music className="w-10 h-10 text-muted-foreground" />
             </div>
-            <h2 className="text-xl font-semibold mb-2">No requests yet</h2>
+            <h2 className="text-xl font-semibold mb-2">No pending requests</h2>
             <p className="text-muted-foreground mb-6">
-              Start by submitting your first song request
+              Submit a song request to see it here
             </p>
             <Button asChild className="glow-effect">
               <Link to="/request">

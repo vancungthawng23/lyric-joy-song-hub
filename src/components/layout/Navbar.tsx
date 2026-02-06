@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Music, Search, Heart, Menu, X, User, LogOut, Shield, Mail } from 'lucide-react';
+import { Music, Search, Heart, Menu, X, User, LogOut, Shield, Mail, Bell } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 
 const navLinks = [
   { to: '/', label: 'Home', icon: Music },
@@ -46,6 +47,24 @@ export function Navbar() {
       return data;
     },
     staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+  });
+
+  // Query for unviewed processed notifications
+  const { data: notificationCount } = useQuery({
+    queryKey: ['unviewed-notifications-count', user?.id],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from('song_requests')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', user!.id)
+        .neq('status', 'pending')
+        .is('user_viewed_at', null);
+
+      if (error) throw error;
+      return count || 0;
+    },
+    enabled: !!user,
+    refetchInterval: 30000, // Refetch every 30 seconds
   });
 
   const siteTitle = siteSettings?.site_title || 'Vakok Lyric';
@@ -141,9 +160,16 @@ export function Navbar() {
                   </div>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <Link to="/my-requests" className="cursor-pointer">
-                      <User className="mr-2 h-4 w-4" />
-                      My Requests
+                    <Link to="/my-requests" className="cursor-pointer flex items-center justify-between">
+                      <span className="flex items-center">
+                        <User className="mr-2 h-4 w-4" />
+                        My Requests
+                      </span>
+                      {notificationCount && notificationCount > 0 && (
+                        <Badge variant="destructive" className="ml-2 h-5 min-w-5 px-1.5 flex items-center justify-center">
+                          {notificationCount}
+                        </Badge>
+                      )}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />

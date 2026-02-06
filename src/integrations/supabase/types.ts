@@ -242,6 +242,7 @@ export type Database = {
           status: Database["public"]["Enums"]["request_status"]
           updated_at: string
           user_id: string
+          user_viewed_at: string | null
         }
         Insert: {
           additional_info?: string | null
@@ -255,6 +256,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["request_status"]
           updated_at?: string
           user_id: string
+          user_viewed_at?: string | null
         }
         Update: {
           additional_info?: string | null
@@ -268,6 +270,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["request_status"]
           updated_at?: string
           user_id?: string
+          user_viewed_at?: string | null
         }
         Relationships: []
       }
