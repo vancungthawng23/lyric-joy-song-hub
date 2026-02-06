@@ -20,14 +20,14 @@ export function TopPagesChart() {
         pageCounts[v.page_path] = (pageCounts[v.page_path] || 0) + 1;
       });
 
-      // Convert to array and sort by count
+      // Convert to array with friendly names (only home and search are tracked)
       const sortedPages = Object.entries(pageCounts)
+        .filter(([path]) => path === '/' || path === '/search')
         .map(([path, count]) => ({
-          page: path === '/' ? 'Home' : path.replace('/', '').charAt(0).toUpperCase() + path.slice(2),
+          page: path === '/' ? 'Home' : 'Search',
           views: count,
         }))
-        .sort((a, b) => b.views - a.views)
-        .slice(0, 5);
+        .sort((a, b) => b.views - a.views);
 
       return sortedPages;
     },

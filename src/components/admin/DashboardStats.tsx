@@ -78,7 +78,7 @@ export function DashboardStats() {
       title: 'Total Page Views',
       value: stats?.totalVisits || 0,
       icon: TrendingUp,
-      description: 'All time views',
+      description: 'Home & Search only',
       color: 'text-green-500',
       bgColor: 'bg-green-500/10',
     },
