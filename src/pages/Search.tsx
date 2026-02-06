@@ -197,9 +197,9 @@ export default function Search() {
 
   return (
     <Layout>
-      <div className="container mx-auto px-4 py-12">
+      <div className="max-w-3xl mx-auto px-4 py-12">
         {/* Header */}
-        <div className="max-w-3xl mx-auto text-center mb-12">
+        <div className="text-center mb-12">
           <h1 className="text-4xl md:text-5xl font-display font-bold mb-4">
             Search <span className="gradient-text">Lyrics</span>
           </h1>
@@ -209,7 +209,7 @@ export default function Search() {
         </div>
 
         {/* Search and Filters */}
-        <div className="max-w-4xl mx-auto mb-8">
+        <div className="mb-8">
           {/* Mobile: Combined search with inline filter */}
           <div className="md:hidden">
             <div className="relative w-full">
@@ -274,7 +274,7 @@ export default function Search() {
               )}
             </div>
 
-            <div className="flex gap-4 w-[280px]">
+            <div className="flex gap-3 shrink-0">
               <Select value={selectedArtist} onValueChange={handleArtistChange}>
                 <SelectTrigger className="w-[200px] h-12 bg-card border-border/50">
                   <Filter className="h-4 w-4 mr-2 text-muted-foreground" />
@@ -306,7 +306,7 @@ export default function Search() {
         </div>
 
         {/* Results */}
-        <div className="max-w-4xl mx-auto min-h-[600px]">
+        <div className="min-h-[600px]">
           {isLoading ? (
             <div className="space-y-2">
               {/* Results count skeleton */}
