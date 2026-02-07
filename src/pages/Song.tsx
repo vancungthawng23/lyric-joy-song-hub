@@ -1,6 +1,7 @@
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Calendar, Disc, Youtube, Eye, Lock } from 'lucide-react';
+import { ShareButtons } from '@/components/song/ShareButtons';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
@@ -189,6 +190,11 @@ export default function Song() {
                   )}
                 </div>
               )}
+            </div>
+
+            {/* Share Buttons */}
+            <div className="mt-4">
+              <ShareButtons songTitle={song.title} artistName={song.artists?.name || 'Unknown'} />
             </div>
           </div>
 
