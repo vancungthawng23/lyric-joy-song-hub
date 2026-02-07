@@ -60,7 +60,7 @@ export function SponsorBanner() {
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="sm:max-w-md border-primary/20 bg-gradient-to-br from-card to-secondary/30">
+      <DialogContent className="sm:max-w-lg md:max-w-xl border-primary/20 bg-gradient-to-br from-card to-secondary/30">
         <button
           onClick={handleDismiss}
           className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
@@ -70,25 +70,25 @@ export function SponsorBanner() {
         </button>
         
         <DialogHeader className="text-center space-y-4">
-          <div className="mx-auto w-16 h-16 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-            <span className="text-2xl">🎵</span>
+          <div className="mx-auto w-20 h-20 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+            <span className="text-3xl">🎵</span>
           </div>
-          <DialogTitle className="text-2xl gradient-text">
+          <DialogTitle className="text-2xl sm:text-3xl gradient-text">
             Welcome to LyricVerse!
           </DialogTitle>
-          <DialogDescription className="text-muted-foreground text-base">
+          <DialogDescription className="text-muted-foreground text-base sm:text-lg">
             Your ultimate destination for song lyrics. Discover, search, and enjoy lyrics from your favorite artists.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="mt-4 p-4 rounded-lg bg-secondary/50 border border-border/50">
-          <p className="text-sm text-center text-muted-foreground mb-3">
+        <div className="mt-4 p-5 rounded-lg bg-secondary/50 border border-border/50">
+          <p className="text-sm text-center text-muted-foreground mb-4">
             Proudly sponsored by
           </p>
-          <div className="flex items-center justify-center gap-6 flex-wrap">
+          <div className="flex items-center justify-center gap-8 flex-wrap">
             {sponsors.map((sponsor) => (
               <div key={sponsor.id} className="text-center">
-                <div className="w-12 h-12 rounded-lg bg-primary/20 flex items-center justify-center mb-2 mx-auto overflow-hidden">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg bg-primary/20 flex items-center justify-center mb-2 mx-auto overflow-hidden">
                   {sponsor.image_url ? (
                     <img
                       src={sponsor.image_url}
@@ -99,17 +99,17 @@ export function SponsorBanner() {
                       }}
                     />
                   ) : (
-                    <span className="text-xl">{sponsor.emoji}</span>
+                    <span className="text-2xl sm:text-3xl">{sponsor.emoji}</span>
                   )}
                 </div>
-                <span className="text-xs text-muted-foreground">{sponsor.name}</span>
+                <span className="text-sm text-muted-foreground">{sponsor.name}</span>
               </div>
             ))}
           </div>
         </div>
 
         <div className="flex flex-col gap-2 mt-4">
-          <Button onClick={handleDismiss} className="w-full glow-effect">
+          <Button onClick={handleDismiss} size="lg" className="w-full glow-effect text-base">
             Start Exploring
           </Button>
           <Button variant="ghost" onClick={handleDismiss} className="w-full text-muted-foreground">
