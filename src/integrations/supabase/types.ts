@@ -427,6 +427,7 @@ export type Database = {
         Args: { song_id: string }
         Returns: undefined
       }
+      is_super_admin: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "user" | "admin" | "super_admin"
