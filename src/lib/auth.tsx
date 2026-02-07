@@ -8,6 +8,7 @@ interface AuthContextType {
   session: Session | null;
   loading: boolean;
   isAdmin: boolean;
+  isSuperAdmin: boolean;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -32,6 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const hasTrackedLogin = useRef(false);
 
   useEffect(() => {
@@ -48,18 +50,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             trackLoginLocation(session);
           }
           
-          // Check if user is admin
+          // Check user roles
           setTimeout(async () => {
             const { data } = await supabase
               .from('user_roles')
               .select('role')
-              .eq('user_id', session.user.id)
-              .eq('role', 'admin')
-              .single();
-            setIsAdmin(!!data);
+              .eq('user_id', session.user.id);
+            const roles = data?.map(r => r.role) || [];
+            setIsAdmin(roles.includes('admin') || roles.includes('super_admin'));
+            setIsSuperAdmin(roles.includes('super_admin'));
           }, 0);
         } else {
           setIsAdmin(false);
+          setIsSuperAdmin(false);
           hasTrackedLogin.current = false;
         }
         
@@ -77,10 +80,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .from('user_roles')
           .select('role')
           .eq('user_id', session.user.id)
-          .eq('role', 'admin')
-          .single()
           .then(({ data }) => {
-            setIsAdmin(!!data);
+            const roles = data?.map(r => r.role) || [];
+            setIsAdmin(roles.includes('admin') || roles.includes('super_admin'));
+            setIsSuperAdmin(roles.includes('super_admin'));
           });
       }
       
@@ -103,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, isAdmin, signInWithGoogle, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, isAdmin, isSuperAdmin, signInWithGoogle, signOut }}>
       {children}
     </AuthContext.Provider>
   );
