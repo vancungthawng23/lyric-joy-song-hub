@@ -1,6 +1,7 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Pencil, Trash2, Save, X, ImageIcon, Upload } from 'lucide-react';
+import { ImageCropDialog } from '@/components/shared/ImageCropDialog';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,6 +50,8 @@ export function SponsorManagement() {
   const [emoji, setEmoji] = useState('🎵');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const [isCropOpen, setIsCropOpen] = useState(false);
 
   // Fetch sponsors
   const { data: sponsors, isLoading } = useQuery({
@@ -213,19 +216,39 @@ export function SponsorManagement() {
 
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
       toast.error('Please upload a JPG, PNG, GIF, WebP, or SVG image');
+      if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
       toast.error('Image must be under 5MB');
+      if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
 
-    setImageFile(file);
+    // Open crop dialog with the selected image
     const reader = new FileReader();
-    reader.onloadend = () => setImagePreview(reader.result as string);
+    reader.onloadend = () => {
+      setCropSrc(reader.result as string);
+      setIsCropOpen(true);
+    };
     reader.readAsDataURL(file);
   };
+
+  const handleCropComplete = useCallback((croppedBlob: Blob) => {
+    const croppedFile = new File([croppedBlob], 'sponsor-image.jpg', { type: 'image/jpeg' });
+    setImageFile(croppedFile);
+    setImagePreview(URL.createObjectURL(croppedBlob));
+    setIsCropOpen(false);
+    setCropSrc(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }, []);
+
+  const handleCropClose = useCallback(() => {
+    setIsCropOpen(false);
+    setCropSrc(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }, []);
 
   const removeImage = () => {
     setImageFile(null);
@@ -511,6 +534,19 @@ export function SponsorManagement() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Image Crop Dialog */}
+      {cropSrc && (
+        <ImageCropDialog
+          open={isCropOpen}
+          imageSrc={cropSrc}
+          onClose={handleCropClose}
+          onCropComplete={handleCropComplete}
+          aspectRatio={1}
+          cropShape="rect"
+          title="Adjust Sponsor Image"
+        />
+      )}
     </div>
   );
 }
