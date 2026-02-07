@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { Navbar } from './Navbar';
+import { ScrollToTop } from '@/components/shared/ScrollToTop';
 
 interface LayoutProps {
   children: ReactNode;
@@ -22,6 +23,7 @@ export function Layout({ children }: LayoutProps) {
           </p>
         </div>
       </footer>
+      <ScrollToTop />
     </div>
   );
 }
