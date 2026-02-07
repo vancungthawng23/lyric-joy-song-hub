@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Shield, Clock, CheckCircle, XCircle, LayoutDashboard, FileText, Plus, Youtube, Music, Megaphone, Settings, Mail, Trash2 } from 'lucide-react';
+import { Shield, Clock, CheckCircle, XCircle, LayoutDashboard, FileText, Plus, Youtube, Music, Megaphone, Settings, Mail, Trash2, Users } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Link } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
@@ -23,6 +23,7 @@ import { SponsorManagement } from '@/components/admin/SponsorManagement';
 import { SiteSettings } from '@/components/admin/SiteSettings';
 import { UserLocationsChart } from '@/components/admin/UserLocationsChart';
 import { ContactSubmissions } from '@/components/admin/ContactSubmissions';
+import { AdminManagement } from '@/components/admin/AdminManagement';
 interface SongRequest {
   id: string;
   user_id: string;
@@ -347,6 +348,12 @@ export default function Admin() {
                 <Settings className="h-4 w-4" />
                 <span className="hidden xs:inline">Settings</span>
               </TabsTrigger>
+              {isSuperAdmin && (
+                <TabsTrigger value="admins" className="flex items-center gap-2">
+                  <Users className="h-4 w-4" />
+                  <span className="hidden xs:inline">Admins</span>
+                </TabsTrigger>
+              )}
             </TabsList>
             <Button asChild variant="outline" className="gap-2 w-full sm:w-auto">
               <Link to="/admin/songs">
@@ -623,6 +630,12 @@ export default function Admin() {
           <TabsContent value="settings">
             <SiteSettings />
           </TabsContent>
+
+          {isSuperAdmin && (
+            <TabsContent value="admins">
+              <AdminManagement />
+            </TabsContent>
+          )}
         </Tabs>
       </div>
     </Layout>
