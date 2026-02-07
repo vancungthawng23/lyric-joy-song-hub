@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil, Trash2, Save, X, ImageIcon } from 'lucide-react';
+import { Plus, Pencil, Trash2, Save, X, ImageIcon, Upload } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,9 +35,11 @@ interface Sponsor {
 }
 
 const EMOJI_OPTIONS = ['🎧', '🎤', '📀', '🎵', '🎶', '🎸', '🎹', '🎺', '🎻', '🥁', '💿', '📻'];
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
 
 export function SponsorManagement() {
   const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingSponsor, setEditingSponsor] = useState<Sponsor | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -45,7 +47,8 @@ export function SponsorManagement() {
   // Form state
   const [name, setName] = useState('');
   const [emoji, setEmoji] = useState('🎵');
-  const [imageUrl, setImageUrl] = useState('');
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   // Fetch sponsors
   const { data: sponsors, isLoading } = useQuery({
@@ -63,13 +66,32 @@ export function SponsorManagement() {
 
   // Create sponsor mutation
   const createMutation = useMutation({
-    mutationFn: async (data: { name: string; emoji: string; image_url?: string }) => {
+    mutationFn: async (data: { name: string; emoji: string; imageFile?: File | null }) => {
+      let imageUrl: string | null = null;
+
+      if (data.imageFile) {
+        const fileExt = data.imageFile.name.split('.').pop();
+        const fileName = `${crypto.randomUUID()}.${fileExt}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('sponsor-images')
+          .upload(fileName, data.imageFile);
+
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('sponsor-images')
+          .getPublicUrl(fileName);
+
+        imageUrl = publicUrl;
+      }
+
       const { error } = await supabase
         .from('sponsors')
         .insert({
           name: data.name,
           emoji: data.emoji,
-          image_url: data.image_url || null,
+          image_url: imageUrl,
         });
       
       if (error) throw error;
@@ -87,13 +109,44 @@ export function SponsorManagement() {
 
   // Update sponsor mutation
   const updateMutation = useMutation({
-    mutationFn: async (data: { id: string; name: string; emoji: string; image_url?: string }) => {
+    mutationFn: async (data: { id: string; name: string; emoji: string; imageFile?: File | null; keepExistingImage?: boolean }) => {
+      let imageUrl: string | null = null;
+
+      if (data.imageFile) {
+        // Delete old image if exists
+        const existing = sponsors?.find(s => s.id === data.id);
+        if (existing?.image_url) {
+          const oldPath = existing.image_url.split('/').pop()?.split('?')[0];
+          if (oldPath) {
+            await supabase.storage.from('sponsor-images').remove([oldPath]);
+          }
+        }
+
+        const fileExt = data.imageFile.name.split('.').pop();
+        const fileName = `${crypto.randomUUID()}.${fileExt}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('sponsor-images')
+          .upload(fileName, data.imageFile);
+
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('sponsor-images')
+          .getPublicUrl(fileName);
+
+        imageUrl = `${publicUrl}?t=${Date.now()}`;
+      } else if (data.keepExistingImage) {
+        const existing = sponsors?.find(s => s.id === data.id);
+        imageUrl = existing?.image_url || null;
+      }
+
       const { error } = await supabase
         .from('sponsors')
         .update({
           name: data.name,
           emoji: data.emoji,
-          image_url: data.image_url || null,
+          image_url: imageUrl,
         })
         .eq('id', data.id);
       
@@ -134,7 +187,8 @@ export function SponsorManagement() {
   const resetForm = () => {
     setName('');
     setEmoji('🎵');
-    setImageUrl('');
+    setImageFile(null);
+    setImagePreview(null);
     setEditingSponsor(null);
     setIsDialogOpen(false);
   };
@@ -148,8 +202,35 @@ export function SponsorManagement() {
     setEditingSponsor(sponsor);
     setName(sponsor.name);
     setEmoji(sponsor.emoji);
-    setImageUrl(sponsor.image_url || '');
+    setImageFile(null);
+    setImagePreview(sponsor.image_url || null);
     setIsDialogOpen(true);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      toast.error('Please upload a JPG, PNG, GIF, WebP, or SVG image');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be under 5MB');
+      return;
+    }
+
+    setImageFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => setImagePreview(reader.result as string);
+    reader.readAsDataURL(file);
+  };
+
+  const removeImage = () => {
+    setImageFile(null);
+    setImagePreview(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const handleSubmit = () => {
@@ -163,13 +244,14 @@ export function SponsorManagement() {
         id: editingSponsor.id,
         name: name.trim(),
         emoji,
-        image_url: imageUrl.trim() || undefined,
+        imageFile: imageFile || undefined,
+        keepExistingImage: !imageFile && !!imagePreview,
       });
     } else {
       createMutation.mutate({
         name: name.trim(),
         emoji,
-        image_url: imageUrl.trim() || undefined,
+        imageFile: imageFile || undefined,
       });
     }
   };
@@ -319,13 +401,59 @@ export function SponsorManagement() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="image-url">Image URL (optional)</Label>
-              <Input
-                id="image-url"
-                placeholder="https://example.com/logo.png"
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
+              <Label>Sponsor Image (optional)</Label>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml"
+                onChange={handleFileChange}
+                className="hidden"
               />
+              {imagePreview ? (
+                <div className="flex items-center gap-3">
+                  <div className="w-16 h-16 rounded-lg bg-primary/20 overflow-hidden">
+                    <img
+                      src={imagePreview}
+                      alt="Sponsor preview"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      Change Image
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:text-destructive"
+                      onClick={removeImage}
+                    >
+                      <X className="mr-1 h-3 w-3" />
+                      Remove
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full flex flex-col items-center justify-center gap-2 p-6 rounded-lg border-2 border-dashed border-border hover:border-primary/50 transition-colors cursor-pointer"
+                >
+                  <Upload className="h-6 w-6 text-muted-foreground" />
+                  <span className="text-sm text-muted-foreground">
+                    Click to upload an image
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    JPG, PNG, GIF, WebP, SVG (max 5MB)
+                  </span>
+                </button>
+              )}
               <p className="text-xs text-muted-foreground">
                 If provided, the image will be used instead of the emoji
               </p>
@@ -335,15 +463,12 @@ export function SponsorManagement() {
             <div className="p-4 rounded-lg bg-secondary/50 border border-border/50">
               <p className="text-xs text-muted-foreground mb-2">Preview</p>
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-lg bg-primary/20 flex items-center justify-center">
-                  {imageUrl ? (
+                <div className="w-12 h-12 rounded-lg bg-primary/20 flex items-center justify-center overflow-hidden">
+                  {imagePreview ? (
                     <img
-                      src={imageUrl}
+                      src={imagePreview}
                       alt="Preview"
-                      className="w-full h-full object-cover rounded-lg"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).style.display = 'none';
-                      }}
+                      className="w-full h-full object-cover"
                     />
                   ) : (
                     <span className="text-xl">{emoji}</span>
