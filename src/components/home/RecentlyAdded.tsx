@@ -1,26 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { SongCard } from '@/components/cards/SongCard';
+import { ArtistCard } from '@/components/cards/ArtistCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Clock } from 'lucide-react';
 
 export function RecentlyAdded() {
-  const { data: recentSongs, isLoading } = useQuery({
-    queryKey: ['recently-added-songs'],
+  const { data: recentArtists, isLoading } = useQuery({
+    queryKey: ['recently-added-artists'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('songs')
-        .select(`
-          id,
-          title,
-          cover_image_url,
-          album,
-          created_at,
-          artists (
-            id,
-            name
-          )
-        `)
+        .from('artists')
+        .select('id, name, image_url, created_at')
         .order('created_at', { ascending: false })
         .limit(6);
 
@@ -40,9 +30,8 @@ export function RecentlyAdded() {
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="space-y-3">
-                <Skeleton className="aspect-square rounded-lg" />
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-3 w-1/2" />
+                <Skeleton className="aspect-square rounded-full" />
+                <Skeleton className="h-4 w-3/4 mx-auto" />
               </div>
             ))}
           </div>
@@ -51,7 +40,7 @@ export function RecentlyAdded() {
     );
   }
 
-  if (!recentSongs || recentSongs.length === 0) return null;
+  if (!recentArtists || recentArtists.length === 0) return null;
 
   return (
     <section className="py-16">
@@ -64,15 +53,12 @@ export function RecentlyAdded() {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
-          {recentSongs.map((song) => (
-            <SongCard
-              key={song.id}
-              id={song.id}
-              title={song.title}
-              artistName={song.artists?.name || 'Unknown'}
-              artistId={song.artists?.id || ''}
-              coverImageUrl={song.cover_image_url}
-              album={song.album}
+          {recentArtists.map((artist) => (
+            <ArtistCard
+              key={artist.id}
+              id={artist.id}
+              name={artist.name}
+              imageUrl={artist.image_url}
             />
           ))}
         </div>

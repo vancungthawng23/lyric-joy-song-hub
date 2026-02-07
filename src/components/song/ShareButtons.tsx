@@ -4,13 +4,14 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 interface ShareButtonsProps {
+  songId: string;
   songTitle: string;
   artistName: string;
 }
 
-export function ShareButtons({ songTitle, artistName }: ShareButtonsProps) {
+export function ShareButtons({ songId, songTitle, artistName }: ShareButtonsProps) {
   const [copied, setCopied] = useState(false);
-  const url = window.location.href;
+  const url = `${window.location.origin}/song/${songId}`;
   const text = `Check out "${songTitle}" by ${artistName}`;
 
   const shareLinks = [

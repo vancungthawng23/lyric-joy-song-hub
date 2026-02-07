@@ -194,7 +194,7 @@ export default function Song() {
 
             {/* Share Buttons */}
             <div className="mt-4">
-              <ShareButtons songTitle={song.title} artistName={song.artists?.name || 'Unknown'} />
+              <ShareButtons songId={song.id} songTitle={song.title} artistName={song.artists?.name || 'Unknown'} />
             </div>
           </div>
 
