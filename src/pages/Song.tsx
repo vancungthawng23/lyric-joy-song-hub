@@ -211,7 +211,7 @@ export default function Song() {
           </div>
 
           {/* YouTube Video */}
-          {song.youtube_url && (
+          {song.youtube_url && user && (
             <div className="mt-8">
               <div className="flex items-center gap-2 mb-4">
                 <Youtube className="h-5 w-5 text-red-500" />
