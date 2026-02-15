@@ -25,6 +25,7 @@ import { UserLocationsChart } from '@/components/admin/UserLocationsChart';
 import { ContactSubmissions } from '@/components/admin/ContactSubmissions';
 import { AdminManagement } from '@/components/admin/AdminManagement';
 import { TagManagement } from '@/components/admin/TagManagement';
+import { LanguageManagement } from '@/components/admin/LanguageManagement';
 import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
 interface SongRequest {
   id: string;
@@ -633,6 +634,7 @@ export default function Admin() {
           <TabsContent value="settings" className="space-y-6">
             <SiteSettings />
             <TagManagement />
+            <LanguageManagement />
           </TabsContent>
 
           {isSuperAdmin && (

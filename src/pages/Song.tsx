@@ -12,6 +12,7 @@ import { LyricEditor } from '@/components/song/LyricEditor';
 import { YouTubeEmbed } from '@/components/song/YouTubeEmbed';
 import { useAuth } from '@/lib/auth';
 import { useSongTags } from '@/hooks/useTags';
+import { useSongLanguages } from '@/hooks/useLanguages';
 
 // Helper to get lyrics content whether it's an array or single object
 const getLyricsContent = (lyrics: { content: string }[] | { content: string } | null | undefined): string | null => {
@@ -26,6 +27,7 @@ export default function Song() {
   const { id } = useParams<{ id: string }>();
   const { isAdmin, user, signInWithGoogle } = useAuth();
   const { data: songTags = [] } = useSongTags(id);
+  const { data: songLanguages = [] } = useSongLanguages(id);
 
   const { data: song, isLoading } = useQuery({
     queryKey: ['song', id],
@@ -195,11 +197,14 @@ export default function Song() {
               )}
             </div>
 
-            {/* Tags */}
-            {songTags.length > 0 && (
+            {/* Tags & Languages */}
+            {(songTags.length > 0 || songLanguages.length > 0) && (
               <div className="flex flex-wrap gap-1.5 mt-3">
                 {songTags.map(tag => (
                   <Badge key={tag.id} variant="secondary">{tag.name}</Badge>
+                ))}
+                {songLanguages.map(lang => (
+                  <Badge key={lang.id} variant="outline">{lang.name}</Badge>
                 ))}
               </div>
             )}

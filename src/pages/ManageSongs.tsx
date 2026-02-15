@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, Music, Plus, X, Youtube, Disc, Calendar, Trash2, UserPlus, Camera, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useTags } from '@/hooks/useTags';
+import { useLanguages } from '@/hooks/useLanguages';
 import { Layout } from '@/components/layout/Layout';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -63,7 +64,9 @@ export default function ManageSongs() {
     lyrics: '',
   });
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
+  const [selectedLanguageIds, setSelectedLanguageIds] = useState<string[]>([]);
   const { data: allTags = [] } = useTags();
+  const { data: allLanguages = [] } = useLanguages();
 
   // New artist form state
   const [newArtist, setNewArtist] = useState({
@@ -146,6 +149,14 @@ export default function ManageSongs() {
         if (tagError) throw tagError;
       }
 
+      // Assign languages
+      if (selectedLanguageIds.length > 0) {
+        const { error: langError } = await supabase
+          .from('song_languages')
+          .insert(selectedLanguageIds.map(langId => ({ song_id: song.id, language_id: langId })));
+        if (langError) throw langError;
+      }
+
       return song;
     },
     onSuccess: () => {
@@ -154,6 +165,7 @@ export default function ManageSongs() {
       setIsAddSongOpen(false);
       setNewSong({ title: '', album: '', release_year: '', youtube_url: '', lyrics: '' });
       setSelectedTagIds([]);
+      setSelectedLanguageIds([]);
     },
     onError: (error: any) => {
       toast.error(error.message || 'Failed to add song');
@@ -703,6 +715,32 @@ export default function ManageSongs() {
                         }`}
                       >
                         {tag.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Languages */}
+              <div className="space-y-2">
+                <Label>Languages</Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {allLanguages.map(lang => {
+                    const isSelected = selectedLanguageIds.includes(lang.id);
+                    return (
+                      <button
+                        key={lang.id}
+                        type="button"
+                        onClick={() => setSelectedLanguageIds(prev =>
+                          isSelected ? prev.filter(id => id !== lang.id) : [...prev, lang.id]
+                        )}
+                        className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
+                          isSelected
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'bg-secondary/50 text-secondary-foreground border-border hover:bg-secondary'
+                        }`}
+                      >
+                        {lang.name}
                       </button>
                     );
                   })}
