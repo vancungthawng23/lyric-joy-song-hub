@@ -15,6 +15,7 @@ interface SiteSettings {
   site_title: string;
   logo_url: string | null;
   logo_shape: string;
+  welcome_message: string;
 }
 
 type LogoShape = 'circle' | 'rounded' | 'square';
@@ -34,6 +35,7 @@ export function SiteSettings() {
   const [siteTitle, setSiteTitle] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
   const [logoShape, setLogoShape] = useState<LogoShape>('rounded');
+  const [welcomeMessage, setWelcomeMessage] = useState('Welcome back! 👋');
   const [isUploading, setIsUploading] = useState(false);
   const [cropDialogOpen, setCropDialogOpen] = useState(false);
   const [pendingImageSrc, setPendingImageSrc] = useState<string | null>(null);
@@ -56,6 +58,7 @@ export function SiteSettings() {
       setSiteTitle(settings.site_title);
       setLogoUrl(settings.logo_url || '');
       setLogoShape((settings.logo_shape as LogoShape) || 'rounded');
+      setWelcomeMessage(settings.welcome_message || 'Welcome back! 👋');
     }
   }, [settings]);
 
@@ -155,7 +158,8 @@ export function SiteSettings() {
           site_title: siteTitle,
           logo_url: logoUrl || null,
           logo_shape: logoShape,
-        })
+          welcome_message: welcomeMessage,
+        } as any)
         .eq('id', settings.id);
       if (error) throw error;
     },
@@ -228,6 +232,19 @@ export function SiteSettings() {
           />
           <p className="text-xs text-muted-foreground">
             This will be displayed in the navbar and browser tab
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="welcomeMessage">Welcome Message</Label>
+          <Input
+            id="welcomeMessage"
+            value={welcomeMessage}
+            onChange={(e) => setWelcomeMessage(e.target.value)}
+            placeholder="Welcome back! 👋"
+          />
+          <p className="text-xs text-muted-foreground">
+            Shown as a toast notification when users sign in (displays for 2 seconds)
           </p>
         </div>
 

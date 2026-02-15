@@ -24,6 +24,7 @@ import { SiteSettings } from '@/components/admin/SiteSettings';
 import { UserLocationsChart } from '@/components/admin/UserLocationsChart';
 import { ContactSubmissions } from '@/components/admin/ContactSubmissions';
 import { AdminManagement } from '@/components/admin/AdminManagement';
+import { TagManagement } from '@/components/admin/TagManagement';
 interface SongRequest {
   id: string;
   user_id: string;
@@ -627,8 +628,9 @@ export default function Admin() {
             <ContactSubmissions />
           </TabsContent>
 
-          <TabsContent value="settings">
+          <TabsContent value="settings" className="space-y-6">
             <SiteSettings />
+            <TagManagement />
           </TabsContent>
 
           {isSuperAdmin && (

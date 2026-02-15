@@ -1,0 +1,1 @@
+ALTER TABLE public.site_settings ADD COLUMN welcome_message text NOT NULL DEFAULT 'Welcome back! 👋';
