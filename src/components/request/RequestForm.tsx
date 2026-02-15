@@ -18,15 +18,26 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth';
 import { useQueryClient } from '@tanstack/react-query';
+import { useTags } from '@/hooks/useTags';
+import { useLanguages } from '@/hooks/useLanguages';
 
 const requestSchema = z.object({
   artistName: z.string().trim().min(1, 'Artist name is required').max(200, 'Artist name is too long'),
   songTitle: z.string().trim().min(1, 'Song title is required').max(200, 'Song title is too long'),
   youtubeLink: z.string().trim().url('Please enter a valid URL').optional().or(z.literal('')),
   lyrics: z.string().trim().max(5000, 'Lyrics are too long').optional(),
+  category: z.string().optional(),
+  language: z.string().optional(),
 });
 
 type RequestFormData = z.infer<typeof requestSchema>;
@@ -41,6 +52,8 @@ export function RequestForm({ compact = false, onSuccess }: RequestFormProps) {
   const { user, signInWithGoogle } = useAuth();
   const queryClient = useQueryClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { data: tags = [] } = useTags();
+  const { data: languages = [] } = useLanguages();
 
   const form = useForm<RequestFormData>({
     resolver: zodResolver(requestSchema),
@@ -49,6 +62,8 @@ export function RequestForm({ compact = false, onSuccess }: RequestFormProps) {
       songTitle: '',
       youtubeLink: '',
       lyrics: '',
+      category: '',
+      language: '',
     },
   });
 
@@ -66,6 +81,9 @@ export function RequestForm({ compact = false, onSuccess }: RequestFormProps) {
         data.lyrics ? `Lyrics:\n${data.lyrics}` : '',
       ].filter(Boolean).join('\n\n') || null;
 
+      const categoryName = data.category ? tags.find(t => t.id === data.category)?.name || data.category : null;
+      const languageName = data.language ? languages.find(l => l.id === data.language)?.name || data.language : null;
+
       const { error } = await supabase
         .from('song_requests')
         .insert({
@@ -73,6 +91,8 @@ export function RequestForm({ compact = false, onSuccess }: RequestFormProps) {
           artist_name: data.artistName,
           song_title: data.songTitle,
           additional_info: additionalInfo,
+          requested_category: categoryName,
+          requested_language: languageName,
         });
 
       if (error) throw error;
@@ -177,6 +197,54 @@ export function RequestForm({ compact = false, onSuccess }: RequestFormProps) {
                   </FormItem>
                 )}
               />
+
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="category"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Category</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger className="bg-secondary/50 border-border/50">
+                            <SelectValue placeholder="Select category" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {tags.map(tag => (
+                            <SelectItem key={tag.id} value={tag.id}>{tag.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="language"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Language</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger className="bg-secondary/50 border-border/50">
+                            <SelectValue placeholder="Select language" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {languages.map(lang => (
+                            <SelectItem key={lang.id} value={lang.id}>{lang.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
               <FormField
                 control={form.control}

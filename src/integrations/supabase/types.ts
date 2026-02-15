@@ -228,6 +228,11 @@ export type Database = {
       }
       site_settings: {
         Row: {
+          banner_cta_text: string
+          banner_description: string
+          banner_dismiss_text: string
+          banner_sponsor_label: string
+          banner_title: string
           created_at: string
           id: string
           logo_shape: string
@@ -237,6 +242,11 @@ export type Database = {
           welcome_message: string
         }
         Insert: {
+          banner_cta_text?: string
+          banner_description?: string
+          banner_dismiss_text?: string
+          banner_sponsor_label?: string
+          banner_title?: string
           created_at?: string
           id?: string
           logo_shape?: string
@@ -246,6 +256,11 @@ export type Database = {
           welcome_message?: string
         }
         Update: {
+          banner_cta_text?: string
+          banner_description?: string
+          banner_dismiss_text?: string
+          banner_sponsor_label?: string
+          banner_title?: string
           created_at?: string
           id?: string
           logo_shape?: string
@@ -299,6 +314,8 @@ export type Database = {
           artist_name: string
           created_at: string
           id: string
+          requested_category: string | null
+          requested_language: string | null
           reviewed_at: string | null
           reviewed_by: string | null
           song_title: string
@@ -313,6 +330,8 @@ export type Database = {
           artist_name: string
           created_at?: string
           id?: string
+          requested_category?: string | null
+          requested_language?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           song_title: string
@@ -327,6 +346,8 @@ export type Database = {
           artist_name?: string
           created_at?: string
           id?: string
+          requested_category?: string | null
+          requested_language?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           song_title?: string
