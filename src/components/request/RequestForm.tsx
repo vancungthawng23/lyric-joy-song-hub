@@ -37,7 +37,9 @@ const requestSchema = z.object({
   youtubeLink: z.string().trim().url('Please enter a valid URL').optional().or(z.literal('')),
   lyrics: z.string().trim().max(5000, 'Lyrics are too long').optional(),
   category: z.string().optional(),
+  customCategory: z.string().trim().max(100, 'Category is too long').optional(),
   language: z.string().optional(),
+  customLanguage: z.string().trim().max(100, 'Language is too long').optional(),
 });
 
 type RequestFormData = z.infer<typeof requestSchema>;
@@ -63,7 +65,9 @@ export function RequestForm({ compact = false, onSuccess }: RequestFormProps) {
       youtubeLink: '',
       lyrics: '',
       category: '',
+      customCategory: '',
       language: '',
+      customLanguage: '',
     },
   });
 
@@ -81,8 +85,12 @@ export function RequestForm({ compact = false, onSuccess }: RequestFormProps) {
         data.lyrics ? `Lyrics:\n${data.lyrics}` : '',
       ].filter(Boolean).join('\n\n') || null;
 
-      const categoryName = data.category ? tags.find(t => t.id === data.category)?.name || data.category : null;
-      const languageName = data.language ? languages.find(l => l.id === data.language)?.name || data.language : null;
+      const categoryName = data.category === '__other__' 
+        ? (data.customCategory || null)
+        : data.category ? tags.find(t => t.id === data.category)?.name || data.category : null;
+      const languageName = data.language === '__other__'
+        ? (data.customLanguage || null)
+        : data.language ? languages.find(l => l.id === data.language)?.name || data.language : null;
 
       const { error } = await supabase
         .from('song_requests')
@@ -215,6 +223,7 @@ export function RequestForm({ compact = false, onSuccess }: RequestFormProps) {
                           {tags.map(tag => (
                             <SelectItem key={tag.id} value={tag.id}>{tag.name}</SelectItem>
                           ))}
+                          <SelectItem value="__other__">Other (type your own)</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -238,6 +247,7 @@ export function RequestForm({ compact = false, onSuccess }: RequestFormProps) {
                           {languages.map(lang => (
                             <SelectItem key={lang.id} value={lang.id}>{lang.name}</SelectItem>
                           ))}
+                          <SelectItem value="__other__">Other (type your own)</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -245,6 +255,46 @@ export function RequestForm({ compact = false, onSuccess }: RequestFormProps) {
                   )}
                 />
               </div>
+
+              {form.watch('category') === '__other__' && (
+                <FormField
+                  control={form.control}
+                  name="customCategory"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Custom Category</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="e.g., Hip Hop, R&B..."
+                          {...field}
+                          className="bg-secondary/50 border-border/50"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              {form.watch('language') === '__other__' && (
+                <FormField
+                  control={form.control}
+                  name="customLanguage"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Custom Language</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="e.g., Korean, French..."
+                          {...field}
+                          className="bg-secondary/50 border-border/50"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
 
               <FormField
                 control={form.control}
