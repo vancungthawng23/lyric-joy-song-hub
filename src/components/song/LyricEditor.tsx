@@ -14,6 +14,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
+import { TagSelector } from '@/components/song/TagSelector';
 
 interface LyricEditorProps {
   songId: string;
@@ -114,6 +115,8 @@ export function LyricEditor({ songId, currentLyrics, currentYoutubeUrl, hasExist
                 Paste a YouTube video URL to embed the music player
               </p>
             </div>
+
+            <TagSelector songId={songId} />
 
             <div className="space-y-2">
               <Label htmlFor="lyrics">Lyrics</Label>
