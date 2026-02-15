@@ -25,6 +25,7 @@ import { UserLocationsChart } from '@/components/admin/UserLocationsChart';
 import { ContactSubmissions } from '@/components/admin/ContactSubmissions';
 import { AdminManagement } from '@/components/admin/AdminManagement';
 import { TagManagement } from '@/components/admin/TagManagement';
+import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
 interface SongRequest {
   id: string;
   user_id: string;
@@ -49,6 +50,7 @@ export default function Admin() {
   const [directLyrics, setDirectLyrics] = useState<Record<string, string>>({});
   const [directYoutubeUrls, setDirectYoutubeUrls] = useState<Record<string, string>>({});
   const [showLyricsInput, setShowLyricsInput] = useState<Record<string, boolean>>({});
+  const [deleteRequestId, setDeleteRequestId] = useState<string | null>(null);
   // Fetch requests
   const { data: requests, isLoading } = useQuery({
     queryKey: ['admin-requests'],
@@ -597,7 +599,7 @@ export default function Admin() {
                                     variant="ghost"
                                     size="icon"
                                     className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                                    onClick={() => deleteRequestMutation.mutate(request.id)}
+                                    onClick={() => setDeleteRequestId(request.id)}
                                     disabled={deleteRequestMutation.isPending}
                                   >
                                     <Trash2 className="h-4 w-4" />
@@ -639,6 +641,14 @@ export default function Admin() {
             </TabsContent>
           )}
         </Tabs>
+
+        <DeleteConfirmDialog
+          open={!!deleteRequestId}
+          onOpenChange={(open) => { if (!open) setDeleteRequestId(null); }}
+          onConfirm={() => deleteRequestId && deleteRequestMutation.mutate(deleteRequestId)}
+          title="Delete this request?"
+          description={'This action cannot be undone. Type "delete" to confirm.'}
+        />
       </div>
     </Layout>
   );

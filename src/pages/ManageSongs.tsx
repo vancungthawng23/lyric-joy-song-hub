@@ -19,16 +19,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth';
 import { Navigate, Link } from 'react-router-dom';
@@ -744,26 +735,13 @@ export default function ManageSongs() {
           </DialogContent>
         </Dialog>
 
-        {/* Delete Confirmation Dialog */}
-        <AlertDialog open={!!songToDelete} onOpenChange={() => setSongToDelete(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete Song</AlertDialogTitle>
-              <AlertDialogDescription>
-                Are you sure you want to delete "{songToDelete?.title}"? This will also delete the lyrics. This action cannot be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={() => songToDelete && deleteSongMutation.mutate(songToDelete.id)}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              >
-                {deleteSongMutation.isPending ? 'Deleting...' : 'Delete'}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <DeleteConfirmDialog
+          open={!!songToDelete}
+          onOpenChange={(open) => { if (!open) setSongToDelete(null); }}
+          onConfirm={() => songToDelete && deleteSongMutation.mutate(songToDelete.id)}
+          title={`Delete "${songToDelete?.title}"?`}
+          description={'This will also delete the lyrics. This action cannot be undone. Type "delete" to confirm.'}
+        />
 
         {/* Add Artist Dialog */}
         <Dialog open={isAddArtistOpen} onOpenChange={setIsAddArtistOpen}>
@@ -860,26 +838,13 @@ export default function ManageSongs() {
           </DialogContent>
         </Dialog>
 
-        {/* Delete Artist Confirmation Dialog */}
-        <AlertDialog open={!!artistToDelete} onOpenChange={() => setArtistToDelete(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete Artist</AlertDialogTitle>
-              <AlertDialogDescription>
-                Are you sure you want to delete "{artistToDelete?.name}"? This will also permanently delete <strong>all their songs and lyrics</strong>. This action cannot be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={() => artistToDelete && deleteArtistMutation.mutate(artistToDelete.id)}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              >
-                {deleteArtistMutation.isPending ? 'Deleting...' : 'Delete Artist'}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <DeleteConfirmDialog
+          open={!!artistToDelete}
+          onOpenChange={(open) => { if (!open) setArtistToDelete(null); }}
+          onConfirm={() => artistToDelete && deleteArtistMutation.mutate(artistToDelete.id)}
+          title={`Delete "${artistToDelete?.name}"?`}
+          description={'This will permanently delete all their songs and lyrics. Type "delete" to confirm.'}
+        />
       </div>
     </Layout>
   );

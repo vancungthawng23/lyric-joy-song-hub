@@ -9,17 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
 import { toast } from 'sonner';
 
 interface ContactSubmission {
@@ -37,6 +27,7 @@ interface ContactSubmission {
 export function ContactSubmissions() {
   const { isSuperAdmin } = useAuth();
   const queryClient = useQueryClient();
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const { data: submissions, isLoading } = useQuery({
     queryKey: ['contact-submissions'],
@@ -168,31 +159,14 @@ export function ContactSubmissions() {
               </a>
             </Button>
             {isSuperAdmin && (
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="destructive" size="sm">
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    Delete
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Delete this submission?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      This action cannot be undone. The submission will be permanently deleted.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={() => deleteMutation.mutate(submission.id)}
-                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                    >
-                      Delete
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => setDeleteId(submission.id)}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
+              </Button>
             )}
           </div>
         </div>
@@ -211,6 +185,7 @@ export function ContactSubmissions() {
   }
 
   return (
+    <>
     <Tabs defaultValue="unread" className="w-full">
       <TabsList className="mb-6">
         <TabsTrigger value="unread" className="flex items-center gap-2">
@@ -254,5 +229,14 @@ export function ContactSubmissions() {
         )}
       </TabsContent>
     </Tabs>
+
+    <DeleteConfirmDialog
+      open={!!deleteId}
+      onOpenChange={(open) => { if (!open) setDeleteId(null); }}
+      onConfirm={() => deleteId && deleteMutation.mutate(deleteId)}
+      title="Delete this submission?"
+      description={'The submission will be permanently deleted. Type "delete" to confirm.'}
+    />
+    </>
   );
 }
