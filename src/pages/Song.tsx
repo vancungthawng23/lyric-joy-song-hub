@@ -6,10 +6,12 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LyricEditor } from '@/components/song/LyricEditor';
 import { YouTubeEmbed } from '@/components/song/YouTubeEmbed';
 import { useAuth } from '@/lib/auth';
+import { useSongTags } from '@/hooks/useTags';
 
 // Helper to get lyrics content whether it's an array or single object
 const getLyricsContent = (lyrics: { content: string }[] | { content: string } | null | undefined): string | null => {
@@ -23,6 +25,7 @@ const getLyricsContent = (lyrics: { content: string }[] | { content: string } | 
 export default function Song() {
   const { id } = useParams<{ id: string }>();
   const { isAdmin, user, signInWithGoogle } = useAuth();
+  const { data: songTags = [] } = useSongTags(id);
 
   const { data: song, isLoading } = useQuery({
     queryKey: ['song', id],
@@ -191,6 +194,15 @@ export default function Song() {
                 </div>
               )}
             </div>
+
+            {/* Tags */}
+            {songTags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-3">
+                {songTags.map(tag => (
+                  <Badge key={tag.id} variant="secondary">{tag.name}</Badge>
+                ))}
+              </div>
+            )}
 
             {/* Share Buttons */}
             <div className="mt-4">

@@ -2,11 +2,13 @@ import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, Music, Plus, X, Youtube, Disc, Calendar, Trash2, UserPlus, Camera, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { useTags } from '@/hooks/useTags';
 import { Layout } from '@/components/layout/Layout';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -69,6 +71,8 @@ export default function ManageSongs() {
     youtube_url: '',
     lyrics: '',
   });
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
+  const { data: allTags = [] } = useTags();
 
   // New artist form state
   const [newArtist, setNewArtist] = useState({
@@ -143,6 +147,14 @@ export default function ManageSongs() {
         if (lyricsError) throw lyricsError;
       }
 
+      // Assign tags
+      if (selectedTagIds.length > 0) {
+        const { error: tagError } = await supabase
+          .from('song_tags')
+          .insert(selectedTagIds.map(tagId => ({ song_id: song.id, tag_id: tagId })));
+        if (tagError) throw tagError;
+      }
+
       return song;
     },
     onSuccess: () => {
@@ -150,6 +162,7 @@ export default function ManageSongs() {
       toast.success('Song added successfully!');
       setIsAddSongOpen(false);
       setNewSong({ title: '', album: '', release_year: '', youtube_url: '', lyrics: '' });
+      setSelectedTagIds([]);
     },
     onError: (error: any) => {
       toast.error(error.message || 'Failed to add song');
@@ -677,6 +690,32 @@ export default function ManageSongs() {
                   value={newSong.youtube_url}
                   onChange={(e) => setNewSong({ ...newSong, youtube_url: e.target.value })}
                 />
+              </div>
+
+              {/* Tags */}
+              <div className="space-y-2">
+                <Label>Tags</Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {allTags.map(tag => {
+                    const isSelected = selectedTagIds.includes(tag.id);
+                    return (
+                      <button
+                        key={tag.id}
+                        type="button"
+                        onClick={() => setSelectedTagIds(prev =>
+                          isSelected ? prev.filter(id => id !== tag.id) : [...prev, tag.id]
+                        )}
+                        className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
+                          isSelected
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'bg-secondary/50 text-secondary-foreground border-border hover:bg-secondary'
+                        }`}
+                      >
+                        {tag.name}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="space-y-2">

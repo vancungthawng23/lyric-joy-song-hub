@@ -280,6 +280,42 @@ export type Database = {
         }
         Relationships: []
       }
+      song_tags: {
+        Row: {
+          created_at: string
+          id: string
+          song_id: string
+          tag_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          song_id: string
+          tag_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          song_id?: string
+          tag_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "song_tags_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_tags_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       songs: {
         Row: {
           album: string | null
@@ -354,6 +390,24 @@ export type Database = {
           image_url?: string | null
           name?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      tags: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
         }
         Relationships: []
       }

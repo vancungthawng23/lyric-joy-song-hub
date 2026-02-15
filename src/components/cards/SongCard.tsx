@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Music, Play } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 
 interface SongCardProps {
   id: string;
@@ -8,9 +9,10 @@ interface SongCardProps {
   artistId: string;
   coverImageUrl?: string | null;
   album?: string | null;
+  tags?: { id: string; name: string }[];
 }
 
-export function SongCard({ id, title, artistName, artistId, coverImageUrl, album }: SongCardProps) {
+export function SongCard({ id, title, artistName, artistId, coverImageUrl, album, tags }: SongCardProps) {
   return (
     <Link
       to={`/song/${id}`}
@@ -44,6 +46,15 @@ export function SongCard({ id, title, artistName, artistId, coverImageUrl, album
         <p className="text-xs text-muted-foreground/70 line-clamp-1 mt-0.5">
           {album}
         </p>
+      )}
+      {tags && tags.length > 0 && (
+        <div className="flex flex-wrap gap-1 mt-1.5">
+          {tags.slice(0, 3).map(tag => (
+            <Badge key={tag.id} variant="secondary" className="text-[10px] px-1.5 py-0">
+              {tag.name}
+            </Badge>
+          ))}
+        </div>
       )}
     </Link>
   );

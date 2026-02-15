@@ -1,11 +1,12 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search as SearchIcon, Filter, X, Music, Play, Youtube, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search as SearchIcon, Filter, X, Music, Play, Youtube, ChevronLeft, ChevronRight, Tag } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -15,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useTags } from '@/hooks/useTags';
 
 interface Song {
   id: string;
@@ -42,11 +44,13 @@ export default function Search() {
   // Read state from URL params
   const searchQuery = searchParams.get('q') || '';
   const selectedArtist = searchParams.get('artist') || 'all';
+  const selectedTag = searchParams.get('tag') || 'all';
   const currentPage = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
   
-  // Local state for input (immediate feedback while typing)
   const [inputValue, setInputValue] = useState(searchQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(searchQuery);
+
+  const { data: allTags = [] } = useTags();
 
   // Helper to update URL params
   const updateSearchParams = useCallback((updates: Record<string, string | null>) => {
@@ -82,6 +86,10 @@ export default function Search() {
     updateSearchParams({ artist: value, page: null });
   };
 
+  const handleTagChange = (tagId: string) => {
+    updateSearchParams({ tag: tagId, page: null });
+  };
+
   // Fetch all artists for filter dropdown
   const { data: artists } = useQuery({
     queryKey: ['artists-list'],
@@ -96,10 +104,29 @@ export default function Search() {
     },
   });
 
+  // If tag filter is active, first get song IDs with that tag
+  const { data: tagFilteredSongIds } = useQuery({
+    queryKey: ['tag-filtered-songs', selectedTag],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('song_tags')
+        .select('song_id')
+        .eq('tag_id', selectedTag);
+      if (error) throw error;
+      return data.map(st => st.song_id);
+    },
+    enabled: selectedTag !== 'all',
+  });
+
   // Search songs with filters
   const { data: songs, isLoading } = useQuery({
-    queryKey: ['search-songs', debouncedQuery, selectedArtist],
+    queryKey: ['search-songs', debouncedQuery, selectedArtist, selectedTag, tagFilteredSongIds],
     queryFn: async () => {
+      // If tag filter active but no songs match, return empty
+      if (selectedTag !== 'all' && tagFilteredSongIds && tagFilteredSongIds.length === 0) {
+        return [];
+      }
+
       let query = supabase
         .from('songs')
         .select(`
@@ -115,12 +142,14 @@ export default function Search() {
           )
         `);
 
-      // Apply artist filter
       if (selectedArtist && selectedArtist !== 'all') {
         query = query.eq('artist_id', selectedArtist);
       }
 
-      // Apply text search on title only (PostgREST doesn't support or filters on related tables)
+      if (selectedTag !== 'all' && tagFilteredSongIds && tagFilteredSongIds.length > 0) {
+        query = query.in('id', tagFilteredSongIds);
+      }
+
       if (debouncedQuery.trim()) {
         query = query.ilike('title', `%${debouncedQuery}%`);
       }
@@ -132,6 +161,7 @@ export default function Search() {
       if (error) throw error;
       return data as Song[];
     },
+    enabled: selectedTag === 'all' || tagFilteredSongIds !== undefined,
   });
 
   // Also search by artist name client-side when there's a query but no artist filter
@@ -193,7 +223,7 @@ export default function Search() {
     setSearchParams({}, { replace: true });
   };
 
-  const hasActiveFilters = searchQuery || (selectedArtist && selectedArtist !== 'all');
+  const hasActiveFilters = searchQuery || (selectedArtist && selectedArtist !== 'all') || (selectedTag && selectedTag !== 'all');
 
   return (
     <Layout>
@@ -288,6 +318,21 @@ export default function Search() {
                 {artists?.map((artist) => (
                   <SelectItem key={artist.id} value={artist.id}>
                     {artist.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={selectedTag} onValueChange={handleTagChange}>
+              <SelectTrigger className="w-[160px] h-12 bg-card border-border/50 shrink-0">
+                <Tag className="h-4 w-4 mr-2 text-muted-foreground" />
+                <SelectValue placeholder="All Tags" />
+              </SelectTrigger>
+              <SelectContent position="popper" sideOffset={4}>
+                <SelectItem value="all">All Tags</SelectItem>
+                {allTags.map((tag) => (
+                  <SelectItem key={tag.id} value={tag.id}>
+                    {tag.name}
                   </SelectItem>
                 ))}
               </SelectContent>
