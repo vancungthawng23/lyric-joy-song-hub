@@ -216,6 +216,7 @@ export type Database = {
           logo_url: string | null
           site_title: string
           updated_at: string
+          welcome_message: string
         }
         Insert: {
           created_at?: string
@@ -224,6 +225,7 @@ export type Database = {
           logo_url?: string | null
           site_title?: string
           updated_at?: string
+          welcome_message?: string
         }
         Update: {
           created_at?: string
@@ -232,6 +234,7 @@ export type Database = {
           logo_url?: string | null
           site_title?: string
           updated_at?: string
+          welcome_message?: string
         }
         Relationships: []
       }

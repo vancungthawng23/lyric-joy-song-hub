@@ -49,7 +49,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (event === 'SIGNED_IN' && !hasTrackedLogin.current) {
             hasTrackedLogin.current = true;
             trackLoginLocation(session);
-            toast('Welcome back! 👋');
+            // Show welcome message from site settings
+            supabase
+              .from('site_settings')
+              .select('welcome_message')
+              .single()
+              .then(({ data }) => {
+                toast(data?.welcome_message || 'Welcome back! 👋', { duration: 2000 });
+              });
           }
           
           // Check user roles
