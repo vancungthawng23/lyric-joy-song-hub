@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, Music, Plus, X, Youtube, Disc, Calendar, Trash2, UserPlus, Camera, Loader2 } from 'lucide-react';
+import { ImageCropDialog } from '@/components/shared/ImageCropDialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useTags } from '@/hooks/useTags';
 import { useLanguages } from '@/hooks/useLanguages';
@@ -54,6 +55,10 @@ export default function ManageSongs() {
   const [songToDelete, setSongToDelete] = useState<Song | null>(null);
   const [artistToDelete, setArtistToDelete] = useState<Artist | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [isCropDialogOpen, setIsCropDialogOpen] = useState(false);
+  const [cropTarget, setCropTarget] = useState<'existing' | 'new'>('existing');
+  const newArtistFileInputRef = useRef<HTMLInputElement>(null);
   
   // New song form state
   const [newSong, setNewSong] = useState({
@@ -363,7 +368,7 @@ export default function ManageSongs() {
     addArtistMutation.mutate();
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'existing' | 'new' = 'existing') => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -383,8 +388,30 @@ export default function ManageSongs() {
       return;
     }
 
-    setIsUploadingImage(true);
-    updateArtistImageMutation.mutate(file);
+    // Open crop dialog
+    const reader = new FileReader();
+    reader.onload = () => {
+      setCropImageSrc(reader.result as string);
+      setCropTarget(target);
+      setIsCropDialogOpen(true);
+    };
+    reader.readAsDataURL(file);
+    // Reset input so same file can be re-selected
+    e.target.value = '';
+  };
+
+  const handleCropComplete = (croppedBlob: Blob) => {
+    setIsCropDialogOpen(false);
+    setCropImageSrc(null);
+
+    if (cropTarget === 'existing') {
+      setIsUploadingImage(true);
+      const file = new File([croppedBlob], 'cropped.jpg', { type: 'image/jpeg' });
+      updateArtistImageMutation.mutate(file);
+    } else {
+      const file = new File([croppedBlob], 'cropped.jpg', { type: 'image/jpeg' });
+      setNewArtist(prev => ({ ...prev, image: file }));
+    }
   };
 
   if (loading) {
@@ -829,29 +856,22 @@ export default function ManageSongs() {
                     )}
                   </Avatar>
                   <div className="flex-1">
-                    <Input
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => newArtistFileInputRef.current?.click()}
+                      className="gap-2"
+                    >
+                      <Camera className="h-4 w-4" />
+                      {newArtist.image ? 'Change Photo' : 'Choose Photo'}
+                    </Button>
+                    <input
+                      ref={newArtistFileInputRef}
                       type="file"
                       accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          const supportedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
-                          if (!supportedTypes.includes(file.type)) {
-                            if (file.name.toLowerCase().endsWith('.heic') || file.name.toLowerCase().endsWith('.heif')) {
-                              toast.error('HEIC/HEIF files are not supported by browsers. Please convert to JPG or PNG first.');
-                            } else {
-                              toast.error('Please use JPG, PNG, GIF, or WebP format');
-                            }
-                            return;
-                          }
-                          if (file.size > 5 * 1024 * 1024) {
-                            toast.error('Image must be less than 5MB');
-                            return;
-                          }
-                          setNewArtist({ ...newArtist, image: file });
-                        }
-                      }}
-                      className="text-sm"
+                      onChange={(e) => handleImageUpload(e, 'new')}
+                      className="hidden"
                     />
                     <p className="text-xs text-muted-foreground mt-1">Max 5MB • JPG, PNG, GIF, WebP</p>
                   </div>
@@ -883,6 +903,22 @@ export default function ManageSongs() {
           title={`Delete "${artistToDelete?.name}"?`}
           description={'This will permanently delete all their songs and lyrics. Type "delete" to confirm.'}
         />
+
+        {/* Image Crop Dialog */}
+        {cropImageSrc && (
+          <ImageCropDialog
+            open={isCropDialogOpen}
+            imageSrc={cropImageSrc}
+            onClose={() => {
+              setIsCropDialogOpen(false);
+              setCropImageSrc(null);
+            }}
+            onCropComplete={handleCropComplete}
+            aspectRatio={1}
+            cropShape="round"
+            title="Adjust Artist Photo"
+          />
+        )}
       </div>
     </Layout>
   );
