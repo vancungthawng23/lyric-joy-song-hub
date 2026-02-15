@@ -332,7 +332,7 @@ export default function Search() {
                       <SelectTrigger className="h-9 text-xs bg-card border-border/50">
                         <SelectValue placeholder="All Artists" />
                       </SelectTrigger>
-                      <SelectContent position="popper" sideOffset={4}>
+                      <SelectContent position="popper" sideOffset={4} className="max-h-[200px] z-[100]">
                         <SelectItem value="all">All Artists</SelectItem>
                         {artists?.map((artist) => (
                           <SelectItem key={artist.id} value={artist.id}>
@@ -349,7 +349,7 @@ export default function Search() {
                       <SelectTrigger className="h-9 text-xs bg-card border-border/50">
                         <SelectValue placeholder="All Tags" />
                       </SelectTrigger>
-                      <SelectContent position="popper" sideOffset={4}>
+                      <SelectContent position="popper" sideOffset={4} className="max-h-[200px] z-[100]">
                         <SelectItem value="all">All Tags</SelectItem>
                         {allTags.map((tag) => (
                           <SelectItem key={tag.id} value={tag.id}>
@@ -366,7 +366,7 @@ export default function Search() {
                       <SelectTrigger className="h-9 text-xs bg-card border-border/50">
                         <SelectValue placeholder="All Languages" />
                       </SelectTrigger>
-                      <SelectContent position="popper" sideOffset={4}>
+                      <SelectContent position="popper" sideOffset={4} className="max-h-[200px] z-[100]">
                         <SelectItem value="all">All Languages</SelectItem>
                         {allLanguages.map((lang) => (
                           <SelectItem key={lang.id} value={lang.id}>
