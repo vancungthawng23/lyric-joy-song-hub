@@ -7,12 +7,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { Plus, Trash2, Tag } from 'lucide-react';
+import { DeleteConfirmDialog } from '@/components/shared/DeleteConfirmDialog';
 import { useAuth } from '@/lib/auth';
 
 export function TagManagement() {
   const { isSuperAdmin } = useAuth();
   const queryClient = useQueryClient();
   const [newTagName, setNewTagName] = useState('');
+  const [deleteTagId, setDeleteTagId] = useState<string | null>(null);
 
   const { data: tags = [], isLoading } = useQuery({
     queryKey: ['admin-tags'],
@@ -138,7 +140,7 @@ export function TagManagement() {
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                    onClick={() => deleteTagMutation.mutate(tag.id)}
+                    onClick={() => setDeleteTagId(tag.id)}
                     disabled={deleteTagMutation.isPending}
                   >
                     <Trash2 className="h-4 w-4" />
@@ -149,6 +151,14 @@ export function TagManagement() {
           </div>
         )}
       </CardContent>
+
+      <DeleteConfirmDialog
+        open={!!deleteTagId}
+        onOpenChange={(open) => { if (!open) setDeleteTagId(null); }}
+        onConfirm={() => deleteTagId && deleteTagMutation.mutate(deleteTagId)}
+        title="Delete this tag?"
+        description={'This will remove the tag from all songs. Type "delete" to confirm.'}
+      />
     </Card>
   );
 }
