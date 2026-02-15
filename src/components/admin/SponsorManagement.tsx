@@ -274,6 +274,28 @@ export function SponsorManagement() {
 
   const isPending = createMutation.isPending || updateMutation.isPending;
 
+  // Banner content state - must be before any early returns
+  const [bannerTitle, setBannerTitle] = useState('');
+  const [bannerDescription, setBannerDescription] = useState('');
+  const [bannerSponsorLabel, setBannerSponsorLabel] = useState('');
+  const [bannerCtaText, setBannerCtaText] = useState('');
+  const [bannerDismissText, setBannerDismissText] = useState('');
+  const [isBannerEditing, setIsBannerEditing] = useState(false);
+  const [isBannerSaving, setIsBannerSaving] = useState(false);
+
+  // Fetch banner settings
+  const { data: bannerSettings } = useQuery({
+    queryKey: ['banner-settings-admin'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('site_settings')
+        .select('id, banner_title, banner_description, banner_sponsor_label, banner_cta_text, banner_dismiss_text')
+        .single();
+      if (error) return null;
+      return data;
+    },
+  });
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -290,6 +312,41 @@ export function SponsorManagement() {
     );
   }
 
+  const openBannerEdit = () => {
+    setBannerTitle(bannerSettings?.banner_title || 'Welcome to LyricVerse!');
+    setBannerDescription(bannerSettings?.banner_description || '');
+    setBannerSponsorLabel(bannerSettings?.banner_sponsor_label || 'Proudly sponsored by');
+    setBannerCtaText(bannerSettings?.banner_cta_text || 'Start Exploring');
+    setBannerDismissText(bannerSettings?.banner_dismiss_text || 'Maybe Later');
+    setIsBannerEditing(true);
+  };
+
+  const saveBannerSettings = async () => {
+    if (!bannerSettings?.id) return;
+    setIsBannerSaving(true);
+    try {
+      const { error } = await supabase
+        .from('site_settings')
+        .update({
+          banner_title: bannerTitle,
+          banner_description: bannerDescription,
+          banner_sponsor_label: bannerSponsorLabel,
+          banner_cta_text: bannerCtaText,
+          banner_dismiss_text: bannerDismissText,
+        })
+        .eq('id', bannerSettings.id);
+      if (error) throw error;
+      queryClient.invalidateQueries({ queryKey: ['banner-settings-admin'] });
+      queryClient.invalidateQueries({ queryKey: ['banner-settings'] });
+      toast.success('Banner content updated!');
+      setIsBannerEditing(false);
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to save banner settings');
+    } finally {
+      setIsBannerSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -302,11 +359,81 @@ export function SponsorManagement() {
               : `${sponsors?.length} sponsor${sponsors?.length === 1 ? '' : 's'} configured`}
           </p>
         </div>
-        <Button onClick={openAddDialog} className="gap-2">
-          <Plus className="h-4 w-4" />
-          Add Sponsor
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={openBannerEdit} className="gap-2">
+            <Pencil className="h-4 w-4" />
+            Edit Banner Content
+          </Button>
+          <Button onClick={openAddDialog} className="gap-2">
+            <Plus className="h-4 w-4" />
+            Add Sponsor
+          </Button>
+        </div>
       </div>
+
+      {/* Banner Content Editor */}
+      {isBannerEditing && (
+        <Card className="border-primary/20 bg-card/50">
+          <CardHeader>
+            <CardTitle className="text-lg">Edit Banner Content</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="banner-title">Banner Title</Label>
+              <Input
+                id="banner-title"
+                value={bannerTitle}
+                onChange={(e) => setBannerTitle(e.target.value)}
+                placeholder="e.g., Welcome to LyricVerse!"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="banner-desc">Description</Label>
+              <Input
+                id="banner-desc"
+                value={bannerDescription}
+                onChange={(e) => setBannerDescription(e.target.value)}
+                placeholder="Banner description text"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="banner-sponsor-label">Sponsor Label</Label>
+                <Input
+                  id="banner-sponsor-label"
+                  value={bannerSponsorLabel}
+                  onChange={(e) => setBannerSponsorLabel(e.target.value)}
+                  placeholder="e.g., Proudly sponsored by"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="banner-cta">Button Text</Label>
+                <Input
+                  id="banner-cta"
+                  value={bannerCtaText}
+                  onChange={(e) => setBannerCtaText(e.target.value)}
+                  placeholder="e.g., Start Exploring"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="banner-dismiss">Dismiss Text</Label>
+                <Input
+                  id="banner-dismiss"
+                  value={bannerDismissText}
+                  onChange={(e) => setBannerDismissText(e.target.value)}
+                  placeholder="e.g., Maybe Later"
+                />
+              </div>
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" onClick={() => setIsBannerEditing(false)}>Cancel</Button>
+              <Button onClick={saveBannerSettings} disabled={isBannerSaving}>
+                {isBannerSaving ? 'Saving...' : 'Save Changes'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Sponsors Grid */}
       {sponsors && sponsors.length > 0 ? (

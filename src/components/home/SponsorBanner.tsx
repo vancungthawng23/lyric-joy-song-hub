@@ -20,10 +20,17 @@ interface Sponsor {
   image_url: string | null;
 }
 
+interface BannerSettings {
+  banner_title: string;
+  banner_description: string;
+  banner_sponsor_label: string;
+  banner_cta_text: string;
+  banner_dismiss_text: string;
+}
+
 export function SponsorBanner() {
   const [isOpen, setIsOpen] = useState(false);
 
-  // Fetch sponsors from database
   const { data: sponsors } = useQuery({
     queryKey: ['sponsors'],
     queryFn: async () => {
@@ -31,14 +38,30 @@ export function SponsorBanner() {
         .from('sponsors')
         .select('*')
         .order('created_at', { ascending: true });
-      
       if (error) throw error;
       return data as Sponsor[];
     },
   });
 
+  const { data: bannerSettings } = useQuery({
+    queryKey: ['banner-settings'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('site_settings')
+        .select('banner_title, banner_description, banner_sponsor_label, banner_cta_text, banner_dismiss_text')
+        .single();
+      if (error) return null;
+      return data as BannerSettings;
+    },
+  });
+
+  const title = bannerSettings?.banner_title || 'Welcome to LyricVerse!';
+  const description = bannerSettings?.banner_description || 'Your ultimate destination for song lyrics. Discover, search, and enjoy lyrics from your favorite artists.';
+  const sponsorLabel = bannerSettings?.banner_sponsor_label || 'Proudly sponsored by';
+  const ctaText = bannerSettings?.banner_cta_text || 'Start Exploring';
+  const dismissText = bannerSettings?.banner_dismiss_text || 'Maybe Later';
+
   useEffect(() => {
-    // Only show banner if there are sponsors and not previously dismissed
     if (sponsors && sponsors.length > 0) {
       const dismissed = localStorage.getItem(BANNER_DISMISSED_KEY);
       if (!dismissed) {
@@ -53,7 +76,6 @@ export function SponsorBanner() {
     localStorage.setItem(BANNER_DISMISSED_KEY, 'true');
   };
 
-  // Don't render anything if no sponsors
   if (!sponsors || sponsors.length === 0) {
     return null;
   }
@@ -74,16 +96,16 @@ export function SponsorBanner() {
             <span className="text-3xl">🎵</span>
           </div>
           <DialogTitle className="text-2xl sm:text-3xl gradient-text">
-            Welcome to LyricVerse!
+            {title}
           </DialogTitle>
           <DialogDescription className="text-muted-foreground text-base sm:text-lg">
-            Your ultimate destination for song lyrics. Discover, search, and enjoy lyrics from your favorite artists.
+            {description}
           </DialogDescription>
         </DialogHeader>
 
         <div className="mt-4 p-5 rounded-lg bg-secondary/50 border border-border/50">
           <p className="text-sm text-center text-muted-foreground mb-4">
-            Proudly sponsored by
+            {sponsorLabel}
           </p>
           <div className="flex items-center justify-center gap-8 flex-wrap">
             {sponsors.map((sponsor) => (
@@ -110,10 +132,10 @@ export function SponsorBanner() {
 
         <div className="flex flex-col gap-2 mt-4">
           <Button onClick={handleDismiss} size="lg" className="w-full glow-effect text-base">
-            Start Exploring
+            {ctaText}
           </Button>
           <Button variant="ghost" onClick={handleDismiss} className="w-full text-muted-foreground">
-            Maybe Later
+            {dismissText}
           </Button>
         </div>
       </DialogContent>
