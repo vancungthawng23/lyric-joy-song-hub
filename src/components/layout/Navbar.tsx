@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Music, Search, Heart, Menu, X, User, LogOut, Shield, Mail, Bell } from 'lucide-react';
+import { Music, Search, Heart, Menu, X, User, LogOut, Shield, Mail, Bell, Compass } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 const navLinks = [
   { to: '/', label: 'Home', icon: Music },
   { to: '/search', label: 'Search', icon: Search },
+  { to: '/discover', label: 'Discover', icon: Compass },
   { to: '/contact', label: 'Contact', icon: Mail },
 ];
 

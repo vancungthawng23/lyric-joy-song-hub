@@ -15,6 +15,7 @@ import Admin from "./pages/Admin";
 import ManageSongs from "./pages/ManageSongs";
 import Contact from "./pages/Contact";
 import NotFound from "./pages/NotFound";
+import Discover from "./pages/Discover";
 
 const queryClient = new QueryClient();
 
@@ -25,6 +26,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<Index />} />
       <Route path="/search" element={<Search />} />
+      <Route path="/discover" element={<Discover />} />
       <Route path="/song/:id" element={<Song />} />
       <Route path="/artist/:id" element={<Artist />} />
       
