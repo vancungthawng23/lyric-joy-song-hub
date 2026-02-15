@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/lib/auth";
 import { usePageTracking } from "@/hooks/usePageTracking";
+import { useScrollToTopOnNavigate } from "@/hooks/useScrollToTopOnNavigate";
 import Index from "./pages/Index";
 import Search from "./pages/Search";
 import Song from "./pages/Song";
@@ -21,7 +22,7 @@ const queryClient = new QueryClient();
 
 function AppRoutes() {
   usePageTracking();
-  
+  useScrollToTopOnNavigate();
   return (
     <Routes>
       <Route path="/" element={<Index />} />
