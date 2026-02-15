@@ -1,65 +1,34 @@
 
 
-## Add Song Tags/Categories
+## Make All Artists List Clickable for Song Management
 
-Add a tagging system so songs can be categorized (e.g., "Love", "Worship", "Praise") with tags displayed on song cards and detail pages, filterable in search, and editable by admins.
+Currently, clicking an artist in the "All Artists" list navigates to their public profile page (`/artist/:id`). This plan changes it so clicking an artist selects them in the Manage Songs page, loading their songs in the "Songs" panel for editing or adding new songs.
 
-### Database Changes
+### Changes
 
-1. **Create a `tags` table** to store available tag names:
-   - `id` (uuid, PK)
-   - `name` (text, unique, not null)
-   - `created_at` (timestamp)
+**1. Update `AllArtistsList` component to accept a callback prop**
+- File: `src/components/admin/AllArtistsList.tsx`
+- Add an optional `onSelectArtist` prop: `(artist: { id: string; name: string; image_url: string | null }) => void`
+- When the prop is provided, clicking an artist row calls the callback instead of navigating to `/artist/:id`
+- Change the `<Link>` element to a `<button>` (or conditionally render) when used from ManageSongs
+- Keep the existing behavior (linking to artist page) as the default when no callback is provided
 
-2. **Create a `song_tags` junction table** for the many-to-many relationship:
-   - `id` (uuid, PK)
-   - `song_id` (uuid, FK to songs)
-   - `tag_id` (uuid, FK to tags)
-   - `created_at` (timestamp)
-   - Unique constraint on (song_id, tag_id)
+**2. Pass the callback from ManageSongs page**
+- File: `src/pages/ManageSongs.tsx`
+- Pass `onSelectArtist={handleSelectArtist}` to the `<AllArtistsList />` component
+- The existing `handleSelectArtist` function already sets `selectedArtist` and clears the search, which is exactly what's needed
+- Also invalidate the `all-artists` queries when artists are added/deleted so the list stays in sync
 
-3. **RLS Policies**:
-   - Both tables: public SELECT
-   - `tags`: admin INSERT/UPDATE, super_admin DELETE
-   - `song_tags`: admin INSERT/DELETE (to assign/remove tags from songs)
+### How It Will Work
 
-4. **Seed some initial tags**: "Love", "Worship", "Praise", "Gospel", "Hymn"
+1. Admin opens Manage Songs page
+2. Scrolls down to "All Artists" list
+3. Clicks on any artist (e.g., "Bil Sung")
+4. The "Songs" panel on the right populates with that artist's songs
+5. Admin can then edit existing songs or click "Add Song" to add new ones
+6. The search bar at the top continues to work independently as before
 
-### Frontend Changes
-
-1. **Song Detail Page (`src/pages/Song.tsx`)**
-   - Fetch `song_tags` with joined `tags` in the song query
-   - Display tags as colored badges below the title/metadata area
-
-2. **LyricEditor (`src/components/song/LyricEditor.tsx`)**
-   - Add a tag management section in the edit dialog
-   - Show existing tags as removable badges
-   - Add a combobox/select to pick from existing tags or create new ones
-   - Save tag assignments on submit
-
-3. **ManageSongs (`src/pages/ManageSongs.tsx`)**
-   - Add a tag multi-select field to the "Add Song" form
-   - Assign selected tags when creating a new song
-
-4. **Search Page (`src/pages/Search.tsx`)**
-   - Add a tag filter (multi-select or chips) alongside the existing artist filter
-   - Filter songs by selected tag via the `song_tags` junction table
-   - Display tag badges on each search result row
-
-5. **SongCard (`src/components/cards/SongCard.tsx`)**
-   - Accept and display tag badges on featured/recent song cards
-
-### Technical Details
-
-```text
-tags              song_tags           songs
-+----+------+     +--------+-------+  +----+-------+
-| id | name |     | song_id| tag_id|  | id | title |
-+----+------+     +--------+-------+  +----+-------+
-```
-
-- Tags will be queried via: `songs -> song_tags -> tags` join
-- New tags can be created inline by admins when editing a song
-- Tag badges will use the existing `Badge` component with the `secondary` variant
-- Search tag filter will use URL params (e.g., `?tag=uuid`) for shareable filtered views
+### No Breaking Changes
+- The existing search-based artist selection remains untouched
+- If `AllArtistsList` is used elsewhere without the prop, it still navigates to the public artist page as before
 
