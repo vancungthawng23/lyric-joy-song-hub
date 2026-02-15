@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, Music, Plus, X, Youtube, Disc, Calendar, Trash2, UserPlus, Camera, Loader2 } from 'lucide-react';
 import { ImageCropDialog } from '@/components/shared/ImageCropDialog';
+import { songUrl } from '@/lib/urlHelpers';
 import { supabase } from '@/integrations/supabase/client';
 import { useTags } from '@/hooks/useTags';
 import { useLanguages } from '@/hooks/useLanguages';
@@ -609,7 +610,7 @@ export default function ManageSongs() {
                     >
                       <div className="flex-1 min-w-0">
                         <Link 
-                          to={`/song/${song.id}`}
+                          to={songUrl(song.id, selectedArtist?.name || 'unknown', song.title)}
                           className="font-medium hover:text-primary transition-colors"
                         >
                           {song.title}

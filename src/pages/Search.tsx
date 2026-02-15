@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Search as SearchIcon, SlidersHorizontal, X, Music, Play, Youtube, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { songUrl } from '@/lib/urlHelpers';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
 import { Input } from '@/components/ui/input';
@@ -437,7 +438,7 @@ export default function Search() {
                 {paginatedSongs.map((song) => (
                   <Link
                     key={song.id}
-                    to={`/song/${song.id}`}
+                    to={songUrl(song.id, song.artists?.name || 'unknown', song.title)}
                     className="group flex items-center gap-4 p-4 rounded-xl bg-card/50 hover:bg-card border border-transparent hover:border-border/50 transition-all duration-200"
                   >
                     {/* Artist Avatar */}

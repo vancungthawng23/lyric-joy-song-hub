@@ -26,6 +26,7 @@ function AppRoutes() {
       <Route path="/" element={<Index />} />
       <Route path="/search" element={<Search />} />
       <Route path="/song/:id" element={<Song />} />
+      <Route path="/:artistSlug/:songSlug/:id" element={<Song />} />
       <Route path="/artist/:id" element={<Artist />} />
       
       <Route path="/request" element={<Request />} />

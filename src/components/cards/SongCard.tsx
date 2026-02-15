@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Music, Play } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { songUrl } from '@/lib/urlHelpers';
 
 interface SongCardProps {
   id: string;
@@ -16,7 +17,7 @@ interface SongCardProps {
 export function SongCard({ id, title, artistName, artistId, coverImageUrl, album, tags, languages }: SongCardProps) {
   return (
     <Link
-      to={`/song/${id}`}
+      to={songUrl(id, artistName, title)}
       className="group block hover-lift"
     >
       {coverImageUrl && (

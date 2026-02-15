@@ -1,6 +1,7 @@
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Music, Play, Youtube } from 'lucide-react';
+import { songUrl } from '@/lib/urlHelpers';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
 import { Button } from '@/components/ui/button';
@@ -153,7 +154,7 @@ export default function Artist() {
                   {songs.map((song) => (
                     <Link
                       key={song.id}
-                      to={`/song/${song.id}`}
+                      to={songUrl(song.id, artist?.name || 'unknown', song.title)}
                       className="group flex items-center gap-3 p-3 rounded-lg bg-card/50 hover:bg-card border border-transparent hover:border-border/50 transition-all duration-200"
                     >
                       {/* Song Cover */}

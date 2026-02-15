@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { songUrl } from '@/lib/urlHelpers';
 import { Compass, TrendingUp, Shuffle, Tag, Eye, Music, Play } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
@@ -144,7 +145,7 @@ export default function Discover() {
               {trending.map((song, index) => (
                 <Link
                   key={song.id}
-                  to={`/song/${song.id}`}
+                  to={songUrl(song.id, song.artists?.name || 'unknown', song.title)}
                   className="group flex items-center gap-4 p-3 rounded-xl hover:bg-card border border-transparent hover:border-border/50 transition-all"
                 >
                   <span className="text-lg font-bold text-muted-foreground w-8 text-center tabular-nums">
@@ -213,7 +214,7 @@ export default function Discover() {
               {randomPicks.map(song => (
                 <Link
                   key={song.id}
-                  to={`/song/${song.id}`}
+                  to={songUrl(song.id, song.artists?.name || 'unknown', song.title)}
                   className="group block"
                 >
                   <div className="relative aspect-square rounded-lg overflow-hidden bg-gradient-to-br from-secondary to-muted mb-2">
