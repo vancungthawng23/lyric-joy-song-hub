@@ -115,8 +115,12 @@
     @apply border-border;
   }
 
-  html {
-    overflow-y: scroll;
+  html,
+  html[data-scroll-locked] {
+    overflow-y: scroll !important;
+    overflow-x: hidden !important;
+    margin-right: 0px !important;
+    padding-right: 0px !important;
   }
 
   body,
