@@ -23,11 +23,15 @@ interface ArtistWithSongCount {
   song_count: number;
 }
 
+interface AllArtistsListProps {
+  onSelectArtist?: (artist: { id: string; name: string; image_url: string | null }) => void;
+}
+
 type SortOption = 'name-asc' | 'name-desc' | 'songs-desc' | 'songs-asc';
 
 const ITEMS_PER_PAGE = 10;
 
-export function AllArtistsList() {
+export function AllArtistsList({ onSelectArtist }: AllArtistsListProps = {}) {
   const [currentPage, setCurrentPage] = useState(1);
   const [searchFilter, setSearchFilter] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('name-asc');
@@ -229,29 +233,45 @@ export function AllArtistsList() {
         ) : artists && artists.length > 0 ? (
           <>
             <div className="space-y-2">
-              {artists.map((artist) => (
-                <Link
-                  key={artist.id}
-                  to={`/artist/${artist.id}`}
-                  className="flex items-center justify-between p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <Avatar className="h-10 w-10">
-                      <AvatarImage src={artist.image_url || undefined} alt={artist.name} />
-                      <AvatarFallback className="bg-primary/20 text-primary font-semibold">
-                        {artist.name.slice(0, 2).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="font-medium">{artist.name}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Music className="h-4 w-4" />
-                    <span className="text-sm font-medium">
-                      {artist.song_count} {artist.song_count === 1 ? 'song' : 'songs'}
-                    </span>
-                  </div>
-                </Link>
-              ))}
+              {artists.map((artist) => {
+                const content = (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-10 w-10">
+                        <AvatarImage src={artist.image_url || undefined} alt={artist.name} />
+                        <AvatarFallback className="bg-primary/20 text-primary font-semibold">
+                          {artist.name.slice(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="font-medium">{artist.name}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Music className="h-4 w-4" />
+                      <span className="text-sm font-medium">
+                        {artist.song_count} {artist.song_count === 1 ? 'song' : 'songs'}
+                      </span>
+                    </div>
+                  </>
+                );
+
+                return onSelectArtist ? (
+                  <button
+                    key={artist.id}
+                    onClick={() => onSelectArtist(artist)}
+                    className="w-full flex items-center justify-between p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors text-left"
+                  >
+                    {content}
+                  </button>
+                ) : (
+                  <Link
+                    key={artist.id}
+                    to={`/artist/${artist.id}`}
+                    className="flex items-center justify-between p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
+                  >
+                    {content}
+                  </Link>
+                );
+              })}
             </div>
 
             {/* Pagination */}

@@ -665,7 +665,7 @@ export default function ManageSongs() {
         </div>
 
         {/* All Artists Section */}
-        <AllArtistsList />
+        <AllArtistsList onSelectArtist={handleSelectArtist} />
 
         {/* Add Song Dialog */}
         <Dialog open={isAddSongOpen} onOpenChange={setIsAddSongOpen}>
