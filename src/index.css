@@ -120,6 +120,12 @@
   }
 
   body {
+    overflow: auto !important;
+    margin-right: 0px !important;
+    padding-right: 0px !important;
+  }
+
+  body {
     @apply bg-background text-foreground font-sans antialiased;
     font-family: 'Inter', system-ui, sans-serif;
   }
