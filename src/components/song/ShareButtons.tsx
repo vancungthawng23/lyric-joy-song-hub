@@ -2,6 +2,7 @@ import { Share2, Link as LinkIcon, Check } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import { songUrl } from '@/lib/urlHelpers';
 
 interface ShareButtonsProps {
   songId: string;
@@ -11,7 +12,7 @@ interface ShareButtonsProps {
 
 export function ShareButtons({ songId, songTitle, artistName }: ShareButtonsProps) {
   const [copied, setCopied] = useState(false);
-  const url = `${window.location.origin}/song/${songId}`;
+  const url = `${window.location.origin}${songUrl(songId, artistName, songTitle)}`;
   const text = `Check out "${songTitle}" by ${artistName}`;
 
   const shareLinks = [
