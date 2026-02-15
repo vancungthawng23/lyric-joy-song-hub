@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useRef, ReactNode } fro
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { lovable } from '@/integrations/lovable';
+import { toast } from 'sonner';
 
 interface AuthContextType {
   user: User | null;
@@ -48,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (event === 'SIGNED_IN' && !hasTrackedLogin.current) {
             hasTrackedLogin.current = true;
             trackLoginLocation(session);
+            toast('Welcome back! 👋');
           }
           
           // Check user roles
