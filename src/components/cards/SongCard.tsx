@@ -10,9 +10,10 @@ interface SongCardProps {
   coverImageUrl?: string | null;
   album?: string | null;
   tags?: { id: string; name: string }[];
+  languages?: { id: string; name: string }[];
 }
 
-export function SongCard({ id, title, artistName, artistId, coverImageUrl, album, tags }: SongCardProps) {
+export function SongCard({ id, title, artistName, artistId, coverImageUrl, album, tags, languages }: SongCardProps) {
   return (
     <Link
       to={`/song/${id}`}
@@ -47,11 +48,16 @@ export function SongCard({ id, title, artistName, artistId, coverImageUrl, album
           {album}
         </p>
       )}
-      {tags && tags.length > 0 && (
+      {(tags && tags.length > 0 || languages && languages.length > 0) && (
         <div className="flex flex-wrap gap-1 mt-1.5">
-          {tags.slice(0, 3).map(tag => (
+          {tags?.slice(0, 3).map(tag => (
             <Badge key={tag.id} variant="secondary" className="text-[10px] px-1.5 py-0">
               {tag.name}
+            </Badge>
+          ))}
+          {languages?.slice(0, 2).map(lang => (
+            <Badge key={lang.id} variant="outline" className="text-[10px] px-1.5 py-0">
+              {lang.name}
             </Badge>
           ))}
         </div>

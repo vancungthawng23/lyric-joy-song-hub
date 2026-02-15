@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search as SearchIcon, Filter, X, Music, Play, Youtube, ChevronLeft, ChevronRight, Tag } from 'lucide-react';
+import { Search as SearchIcon, Filter, X, Music, Play, Youtube, ChevronLeft, ChevronRight, Tag, Globe } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useTags } from '@/hooks/useTags';
+import { useLanguages } from '@/hooks/useLanguages';
 
 interface Song {
   id: string;
@@ -45,12 +46,14 @@ export default function Search() {
   const searchQuery = searchParams.get('q') || '';
   const selectedArtist = searchParams.get('artist') || 'all';
   const selectedTag = searchParams.get('tag') || 'all';
+  const selectedLanguage = searchParams.get('lang') || 'all';
   const currentPage = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
   
   const [inputValue, setInputValue] = useState(searchQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(searchQuery);
 
   const { data: allTags = [] } = useTags();
+  const { data: allLanguages = [] } = useLanguages();
 
   // Helper to update URL params
   const updateSearchParams = useCallback((updates: Record<string, string | null>) => {
@@ -90,6 +93,10 @@ export default function Search() {
     updateSearchParams({ tag: tagId, page: null });
   };
 
+  const handleLanguageChange = (langId: string) => {
+    updateSearchParams({ lang: langId, page: null });
+  };
+
   // Fetch all artists for filter dropdown
   const { data: artists } = useQuery({
     queryKey: ['artists-list'],
@@ -118,12 +125,29 @@ export default function Search() {
     enabled: selectedTag !== 'all',
   });
 
+  // If language filter is active, get song IDs with that language
+  const { data: langFilteredSongIds } = useQuery({
+    queryKey: ['lang-filtered-songs', selectedLanguage],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('song_languages')
+        .select('song_id')
+        .eq('language_id', selectedLanguage);
+      if (error) throw error;
+      return data.map(sl => sl.song_id);
+    },
+    enabled: selectedLanguage !== 'all',
+  });
+
   // Search songs with filters
   const { data: songs, isLoading } = useQuery({
-    queryKey: ['search-songs', debouncedQuery, selectedArtist, selectedTag, tagFilteredSongIds],
+    queryKey: ['search-songs', debouncedQuery, selectedArtist, selectedTag, tagFilteredSongIds, selectedLanguage, langFilteredSongIds],
     queryFn: async () => {
       // If tag filter active but no songs match, return empty
       if (selectedTag !== 'all' && tagFilteredSongIds && tagFilteredSongIds.length === 0) {
+        return [];
+      }
+      if (selectedLanguage !== 'all' && langFilteredSongIds && langFilteredSongIds.length === 0) {
         return [];
       }
 
@@ -150,6 +174,11 @@ export default function Search() {
         query = query.in('id', tagFilteredSongIds);
       }
 
+      if (selectedLanguage !== 'all' && langFilteredSongIds && langFilteredSongIds.length > 0) {
+        // Intersect with language filter
+        query = query.in('id', langFilteredSongIds);
+      }
+
       if (debouncedQuery.trim()) {
         query = query.ilike('title', `%${debouncedQuery}%`);
       }
@@ -161,7 +190,7 @@ export default function Search() {
       if (error) throw error;
       return data as Song[];
     },
-    enabled: selectedTag === 'all' || tagFilteredSongIds !== undefined,
+    enabled: (selectedTag === 'all' || tagFilteredSongIds !== undefined) && (selectedLanguage === 'all' || langFilteredSongIds !== undefined),
   });
 
   // Also search by artist name client-side when there's a query but no artist filter
@@ -223,7 +252,7 @@ export default function Search() {
     setSearchParams({}, { replace: true });
   };
 
-  const hasActiveFilters = searchQuery || (selectedArtist && selectedArtist !== 'all') || (selectedTag && selectedTag !== 'all');
+  const hasActiveFilters = searchQuery || (selectedArtist && selectedArtist !== 'all') || (selectedTag && selectedTag !== 'all') || (selectedLanguage && selectedLanguage !== 'all');
 
   return (
     <Layout>
@@ -333,6 +362,21 @@ export default function Search() {
                 {allTags.map((tag) => (
                   <SelectItem key={tag.id} value={tag.id}>
                     {tag.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={selectedLanguage} onValueChange={handleLanguageChange}>
+              <SelectTrigger className="w-[160px] h-12 bg-card border-border/50 shrink-0">
+                <Globe className="h-4 w-4 mr-2 text-muted-foreground" />
+                <SelectValue placeholder="All Languages" />
+              </SelectTrigger>
+              <SelectContent position="popper" sideOffset={4}>
+                <SelectItem value="all">All Languages</SelectItem>
+                {allLanguages.map((lang) => (
+                  <SelectItem key={lang.id} value={lang.id}>
+                    {lang.name}
                   </SelectItem>
                 ))}
               </SelectContent>

@@ -119,6 +119,24 @@ export type Database = {
         }
         Relationships: []
       }
+      languages: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       lyrics: {
         Row: {
           content: string
@@ -237,6 +255,42 @@ export type Database = {
           welcome_message?: string
         }
         Relationships: []
+      }
+      song_languages: {
+        Row: {
+          created_at: string
+          id: string
+          language_id: string
+          song_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          language_id: string
+          song_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          language_id?: string
+          song_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "song_languages_language_id_fkey"
+            columns: ["language_id"]
+            isOneToOne: false
+            referencedRelation: "languages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_languages_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       song_requests: {
         Row: {

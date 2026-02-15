@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { TagSelector } from '@/components/song/TagSelector';
+import { LanguageSelector } from '@/components/song/LanguageSelector';
 
 interface LyricEditorProps {
   songId: string;
@@ -117,6 +118,7 @@ export function LyricEditor({ songId, currentLyrics, currentYoutubeUrl, hasExist
             </div>
 
             <TagSelector songId={songId} />
+            <LanguageSelector songId={songId} />
 
             <div className="space-y-2">
               <Label htmlFor="lyrics">Lyrics</Label>
