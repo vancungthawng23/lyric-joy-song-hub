@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search as SearchIcon, Filter, X, Music, Play, Youtube, ChevronLeft, ChevronRight, Tag, Globe } from 'lucide-react';
+import { Search as SearchIcon, SlidersHorizontal, X, Music, Play, Youtube, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
@@ -16,6 +16,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { useTags } from '@/hooks/useTags';
 import { useLanguages } from '@/hooks/useLanguages';
 
@@ -252,7 +257,13 @@ export default function Search() {
     setSearchParams({}, { replace: true });
   };
 
-  const hasActiveFilters = searchQuery || (selectedArtist && selectedArtist !== 'all') || (selectedTag && selectedTag !== 'all') || (selectedLanguage && selectedLanguage !== 'all');
+  const activeFilterCount = [
+    selectedArtist !== 'all' ? 1 : 0,
+    selectedTag !== 'all' ? 1 : 0,
+    selectedLanguage !== 'all' ? 1 : 0,
+  ].reduce((a, b) => a + b, 0);
+
+  const hasActiveFilters = searchQuery || activeFilterCount > 0;
 
   return (
     <Layout>
@@ -269,51 +280,7 @@ export default function Search() {
 
         {/* Search and Filters */}
         <div className="mb-8">
-          {/* Mobile: Combined search with inline filter */}
-          <div className="md:hidden">
-            <div className="relative w-full">
-              <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-              <Input
-                type="text"
-                placeholder="Search songs..."
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                className="pl-12 pr-32 h-12 text-base bg-card border-border/50 focus:border-primary w-full"
-              />
-              {/* Inline filter dropdown */}
-              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                {inputValue && (
-                  <button
-                    onClick={() => { setInputValue(''); updateSearchParams({ q: null, page: null }); }}
-                    className="p-1 text-muted-foreground hover:text-foreground"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
-                <Select value={selectedArtist} onValueChange={handleArtistChange}>
-                  <SelectTrigger className="h-8 w-auto gap-1 border-0 bg-muted/50 hover:bg-muted px-2 text-xs">
-                    <Filter className="h-3 w-3" />
-                    <SelectValue placeholder="All" />
-                  </SelectTrigger>
-                  <SelectContent 
-                    className="min-w-[180px]"
-                    position="popper"
-                    sideOffset={4}
-                  >
-                    <SelectItem value="all">All Artists</SelectItem>
-                    {artists?.map((artist) => (
-                      <SelectItem key={artist.id} value={artist.id}>
-                        {artist.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </div>
-
-          {/* Desktop: Separate search and filter */}
-          <div className="hidden md:flex flex-row gap-2 items-center">
+          <div className="flex flex-row gap-2 items-center">
             <div className="relative flex-1 min-w-0">
               <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
@@ -321,7 +288,7 @@ export default function Search() {
                 placeholder="Search by song title or artist..."
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                className="pl-10 h-10 text-sm bg-card border-border/50 focus:border-primary"
+                className="pl-10 pr-9 h-10 text-sm bg-card border-border/50 focus:border-primary"
               />
               {inputValue && (
                 <button
@@ -333,63 +300,110 @@ export default function Search() {
               )}
             </div>
 
-            <Select value={selectedArtist} onValueChange={handleArtistChange}>
-              <SelectTrigger className="w-[150px] h-10 bg-card border-border/50 shrink-0 text-xs">
-                <Filter className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
-                <SelectValue placeholder="All Artists" />
-              </SelectTrigger>
-              <SelectContent 
-                className="w-[var(--radix-select-trigger-width)]"
-                position="popper"
-                sideOffset={4}
-              >
-                <SelectItem value="all">All Artists</SelectItem>
-                {artists?.map((artist) => (
-                  <SelectItem key={artist.id} value={artist.id}>
-                    {artist.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="h-10 gap-1.5 shrink-0 relative">
+                  <SlidersHorizontal className="h-4 w-4" />
+                  <span className="hidden sm:inline">Filters</span>
+                  {activeFilterCount > 0 && (
+                    <Badge className="h-5 w-5 p-0 flex items-center justify-center text-[10px] absolute -top-1.5 -right-1.5">
+                      {activeFilterCount}
+                    </Badge>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-64 p-4 space-y-4" align="end">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-medium">Filters</p>
+                  {activeFilterCount > 0 && (
+                    <button
+                      onClick={clearFilters}
+                      className="text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      Clear all
+                    </button>
+                  )}
+                </div>
 
-            <Select value={selectedTag} onValueChange={handleTagChange}>
-              <SelectTrigger className="w-[130px] h-10 bg-card border-border/50 shrink-0 text-xs">
-                <Tag className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
-                <SelectValue placeholder="All Tags" />
-              </SelectTrigger>
-              <SelectContent position="popper" sideOffset={4}>
-                <SelectItem value="all">All Tags</SelectItem>
-                {allTags.map((tag) => (
-                  <SelectItem key={tag.id} value={tag.id}>
-                    {tag.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-muted-foreground">Artist</label>
+                    <Select value={selectedArtist} onValueChange={handleArtistChange}>
+                      <SelectTrigger className="h-9 text-xs bg-card border-border/50">
+                        <SelectValue placeholder="All Artists" />
+                      </SelectTrigger>
+                      <SelectContent position="popper" sideOffset={4}>
+                        <SelectItem value="all">All Artists</SelectItem>
+                        {artists?.map((artist) => (
+                          <SelectItem key={artist.id} value={artist.id}>
+                            {artist.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-            <Select value={selectedLanguage} onValueChange={handleLanguageChange}>
-              <SelectTrigger className="w-[140px] h-10 bg-card border-border/50 shrink-0 text-xs">
-                <Globe className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
-                <SelectValue placeholder="All Languages" />
-              </SelectTrigger>
-              <SelectContent position="popper" sideOffset={4}>
-                <SelectItem value="all">All Languages</SelectItem>
-                {allLanguages.map((lang) => (
-                  <SelectItem key={lang.id} value={lang.id}>
-                    {lang.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-muted-foreground">Tag</label>
+                    <Select value={selectedTag} onValueChange={handleTagChange}>
+                      <SelectTrigger className="h-9 text-xs bg-card border-border/50">
+                        <SelectValue placeholder="All Tags" />
+                      </SelectTrigger>
+                      <SelectContent position="popper" sideOffset={4}>
+                        <SelectItem value="all">All Tags</SelectItem>
+                        {allTags.map((tag) => (
+                          <SelectItem key={tag.id} value={tag.id}>
+                            {tag.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-            <Button
-              variant="outline"
-              onClick={clearFilters}
-              className={`h-10 px-3 shrink-0 text-xs ${!hasActiveFilters ? 'invisible' : ''}`}
-            >
-              Clear
-            </Button>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-muted-foreground">Language</label>
+                    <Select value={selectedLanguage} onValueChange={handleLanguageChange}>
+                      <SelectTrigger className="h-9 text-xs bg-card border-border/50">
+                        <SelectValue placeholder="All Languages" />
+                      </SelectTrigger>
+                      <SelectContent position="popper" sideOffset={4}>
+                        <SelectItem value="all">All Languages</SelectItem>
+                        {allLanguages.map((lang) => (
+                          <SelectItem key={lang.id} value={lang.id}>
+                            {lang.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
+
+          {/* Active filter badges */}
+          {activeFilterCount > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-3">
+              {selectedArtist !== 'all' && (
+                <Badge variant="secondary" className="gap-1 text-xs">
+                  {artists?.find(a => a.id === selectedArtist)?.name}
+                  <button onClick={() => handleArtistChange('all')}><X className="h-3 w-3" /></button>
+                </Badge>
+              )}
+              {selectedTag !== 'all' && (
+                <Badge variant="secondary" className="gap-1 text-xs">
+                  {allTags.find(t => t.id === selectedTag)?.name}
+                  <button onClick={() => handleTagChange('all')}><X className="h-3 w-3" /></button>
+                </Badge>
+              )}
+              {selectedLanguage !== 'all' && (
+                <Badge variant="secondary" className="gap-1 text-xs">
+                  {allLanguages.find(l => l.id === selectedLanguage)?.name}
+                  <button onClick={() => handleLanguageChange('all')}><X className="h-3 w-3" /></button>
+                </Badge>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Results */}
