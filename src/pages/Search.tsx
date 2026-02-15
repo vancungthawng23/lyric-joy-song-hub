@@ -381,29 +381,27 @@ export default function Search() {
             </Popover>
           </div>
 
-          {/* Active filter badges */}
-          {activeFilterCount > 0 && (
-            <div className="flex flex-wrap gap-1.5 mt-3">
-              {selectedArtist !== 'all' && (
-                <Badge variant="secondary" className="gap-1 text-xs">
-                  {artists?.find(a => a.id === selectedArtist)?.name}
-                  <button onClick={() => handleArtistChange('all')}><X className="h-3 w-3" /></button>
-                </Badge>
-              )}
-              {selectedTag !== 'all' && (
-                <Badge variant="secondary" className="gap-1 text-xs">
-                  {allTags.find(t => t.id === selectedTag)?.name}
-                  <button onClick={() => handleTagChange('all')}><X className="h-3 w-3" /></button>
-                </Badge>
-              )}
-              {selectedLanguage !== 'all' && (
-                <Badge variant="secondary" className="gap-1 text-xs">
-                  {allLanguages.find(l => l.id === selectedLanguage)?.name}
-                  <button onClick={() => handleLanguageChange('all')}><X className="h-3 w-3" /></button>
-                </Badge>
-              )}
-            </div>
-          )}
+          {/* Active filter badges - always reserve space to prevent layout shift */}
+          <div className="min-h-[28px] mt-3 flex flex-wrap gap-1.5 items-center">
+            {selectedArtist !== 'all' && (
+              <Badge variant="secondary" className="gap-1 text-xs">
+                {artists?.find(a => a.id === selectedArtist)?.name}
+                <button onClick={() => handleArtistChange('all')}><X className="h-3 w-3" /></button>
+              </Badge>
+            )}
+            {selectedTag !== 'all' && (
+              <Badge variant="secondary" className="gap-1 text-xs">
+                {allTags.find(t => t.id === selectedTag)?.name}
+                <button onClick={() => handleTagChange('all')}><X className="h-3 w-3" /></button>
+              </Badge>
+            )}
+            {selectedLanguage !== 'all' && (
+              <Badge variant="secondary" className="gap-1 text-xs">
+                {allLanguages.find(l => l.id === selectedLanguage)?.name}
+                <button onClick={() => handleLanguageChange('all')}><X className="h-3 w-3" /></button>
+              </Badge>
+            )}
+          </div>
         </div>
 
         {/* Results */}
