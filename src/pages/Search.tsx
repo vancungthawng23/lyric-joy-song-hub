@@ -313,29 +313,29 @@ export default function Search() {
           </div>
 
           {/* Desktop: Separate search and filter */}
-          <div className="hidden md:flex flex-row gap-4">
-            <div className="relative flex-1">
-              <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <div className="hidden md:flex flex-row gap-2 items-center">
+            <div className="relative flex-1 min-w-0">
+              <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 type="text"
                 placeholder="Search by song title or artist..."
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                className="pl-12 h-12 text-lg bg-card border-border/50 focus:border-primary"
+                className="pl-10 h-10 text-sm bg-card border-border/50 focus:border-primary"
               />
               {inputValue && (
                 <button
                   onClick={() => { setInputValue(''); updateSearchParams({ q: null, page: null }); }}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-4 w-4" />
                 </button>
               )}
             </div>
 
             <Select value={selectedArtist} onValueChange={handleArtistChange}>
-              <SelectTrigger className="w-[200px] h-12 bg-card border-border/50 shrink-0">
-                <Filter className="h-4 w-4 mr-2 text-muted-foreground" />
+              <SelectTrigger className="w-[150px] h-10 bg-card border-border/50 shrink-0 text-xs">
+                <Filter className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
                 <SelectValue placeholder="All Artists" />
               </SelectTrigger>
               <SelectContent 
@@ -353,8 +353,8 @@ export default function Search() {
             </Select>
 
             <Select value={selectedTag} onValueChange={handleTagChange}>
-              <SelectTrigger className="w-[160px] h-12 bg-card border-border/50 shrink-0">
-                <Tag className="h-4 w-4 mr-2 text-muted-foreground" />
+              <SelectTrigger className="w-[130px] h-10 bg-card border-border/50 shrink-0 text-xs">
+                <Tag className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
                 <SelectValue placeholder="All Tags" />
               </SelectTrigger>
               <SelectContent position="popper" sideOffset={4}>
@@ -368,8 +368,8 @@ export default function Search() {
             </Select>
 
             <Select value={selectedLanguage} onValueChange={handleLanguageChange}>
-              <SelectTrigger className="w-[160px] h-12 bg-card border-border/50 shrink-0">
-                <Globe className="h-4 w-4 mr-2 text-muted-foreground" />
+              <SelectTrigger className="w-[140px] h-10 bg-card border-border/50 shrink-0 text-xs">
+                <Globe className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
                 <SelectValue placeholder="All Languages" />
               </SelectTrigger>
               <SelectContent position="popper" sideOffset={4}>
@@ -382,15 +382,13 @@ export default function Search() {
               </SelectContent>
             </Select>
 
-            {hasActiveFilters && (
-              <Button
-                variant="outline"
-                onClick={clearFilters}
-                className="h-12 px-4 shrink-0"
-              >
-                Clear
-              </Button>
-            )}
+            <Button
+              variant="outline"
+              onClick={clearFilters}
+              className={`h-10 px-3 shrink-0 text-xs ${!hasActiveFilters ? 'invisible' : ''}`}
+            >
+              Clear
+            </Button>
           </div>
         </div>
 
