@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Calendar, Disc, Youtube, Eye, Lock } from 'lucide-react';
+import { ArrowLeft, Calendar, Disc, Youtube, Eye, Lock, ChevronDown, Mic } from 'lucide-react';
 import { ShareButtons } from '@/components/song/ShareButtons';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
@@ -13,6 +14,12 @@ import { YouTubeEmbed } from '@/components/song/YouTubeEmbed';
 import { useAuth } from '@/lib/auth';
 import { useSongTags } from '@/hooks/useTags';
 import { useSongLanguages } from '@/hooks/useLanguages';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 // Helper to get lyrics content whether it's an array or single object
 const getLyricsContent = (lyrics: { content: string }[] | { content: string } | null | undefined): string | null => {
@@ -28,6 +35,7 @@ export default function Song() {
   const { isAdmin, user, signInWithGoogle } = useAuth();
   const { data: songTags = [] } = useSongTags(id);
   const { data: songLanguages = [] } = useSongLanguages(id);
+  const [videoType, setVideoType] = useState<'regular' | 'karaoke'>('regular');
 
   const { data: song, isLoading } = useQuery({
     queryKey: ['song', id],
@@ -41,6 +49,7 @@ export default function Song() {
           album,
           release_year,
           youtube_url,
+          karaoke_youtube_url,
           view_count,
           artists (
             id,
@@ -216,13 +225,51 @@ export default function Song() {
           </div>
 
           {/* YouTube Video */}
-          {song.youtube_url && user && (
+          {(song.youtube_url || song.karaoke_youtube_url) && user && (
             <div className="mt-8">
               <div className="flex items-center gap-2 mb-4">
-                <Youtube className="h-5 w-5 text-red-500" />
-                <h2 className="text-xl font-display font-semibold">Listen</h2>
+                {song.karaoke_youtube_url && song.youtube_url ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm" className="gap-2">
+                        {videoType === 'regular' ? (
+                          <>
+                            <Youtube className="h-4 w-4 text-red-500" />
+                            Original
+                          </>
+                        ) : (
+                          <>
+                            <Mic className="h-4 w-4 text-purple-500" />
+                            Karaoke
+                          </>
+                        )}
+                        <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      <DropdownMenuItem onClick={() => setVideoType('regular')} className="gap-2">
+                        <Youtube className="h-4 w-4 text-red-500" />
+                        Original
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setVideoType('karaoke')} className="gap-2">
+                        <Mic className="h-4 w-4 text-purple-500" />
+                        Karaoke
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  <>
+                    <Youtube className="h-5 w-5 text-red-500" />
+                    <h2 className="text-xl font-display font-semibold">Listen</h2>
+                  </>
+                )}
               </div>
-              <YouTubeEmbed url={song.youtube_url} title={song.title} songId={song.id} />
+              <YouTubeEmbed
+                url={(videoType === 'karaoke' && song.karaoke_youtube_url) ? song.karaoke_youtube_url : song.youtube_url!}
+                title={song.title}
+                songId={song.id}
+                key={videoType}
+              />
             </div>
           )}
 
@@ -235,6 +282,7 @@ export default function Song() {
                   songId={song.id}
                   currentLyrics={getLyricsContent(song.lyrics)}
                   currentYoutubeUrl={song.youtube_url || null}
+                  currentKaraokeYoutubeUrl={song.karaoke_youtube_url || null}
                   hasExistingLyrics={!!getLyricsContent(song.lyrics)}
                 />
               )}

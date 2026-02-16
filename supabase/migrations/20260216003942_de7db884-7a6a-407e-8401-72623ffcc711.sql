@@ -1,0 +1,1 @@
+ALTER TABLE public.songs ADD COLUMN karaoke_youtube_url text DEFAULT NULL;

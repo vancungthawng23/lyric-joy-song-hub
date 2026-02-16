@@ -21,21 +21,23 @@ interface LyricEditorProps {
   songId: string;
   currentLyrics: string | null;
   currentYoutubeUrl: string | null;
+  currentKaraokeYoutubeUrl: string | null;
   hasExistingLyrics: boolean;
 }
 
-export function LyricEditor({ songId, currentLyrics, currentYoutubeUrl, hasExistingLyrics }: LyricEditorProps) {
+export function LyricEditor({ songId, currentLyrics, currentYoutubeUrl, currentKaraokeYoutubeUrl, hasExistingLyrics }: LyricEditorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [lyrics, setLyrics] = useState(currentLyrics || '');
   const [youtubeUrl, setYoutubeUrl] = useState(currentYoutubeUrl || '');
+  const [karaokeYoutubeUrl, setKaraokeYoutubeUrl] = useState(currentKaraokeYoutubeUrl || '');
   const queryClient = useQueryClient();
 
   const updateMutation = useMutation({
-    mutationFn: async ({ newLyrics, newYoutubeUrl }: { newLyrics: string; newYoutubeUrl: string }) => {
-      // Update song's youtube_url
+    mutationFn: async ({ newLyrics, newYoutubeUrl, newKaraokeYoutubeUrl }: { newLyrics: string; newYoutubeUrl: string; newKaraokeYoutubeUrl: string }) => {
+      // Update song's youtube URLs
       const { error: songError } = await supabase
         .from('songs')
-        .update({ youtube_url: newYoutubeUrl || null })
+        .update({ youtube_url: newYoutubeUrl || null, karaoke_youtube_url: newKaraokeYoutubeUrl || null })
         .eq('id', songId);
 
       if (songError) throw songError;
@@ -67,12 +69,13 @@ export function LyricEditor({ songId, currentLyrics, currentYoutubeUrl, hasExist
       toast.error('Lyrics cannot be empty');
       return;
     }
-    updateMutation.mutate({ newLyrics: lyrics, newYoutubeUrl: youtubeUrl });
+    updateMutation.mutate({ newLyrics: lyrics, newYoutubeUrl: youtubeUrl, newKaraokeYoutubeUrl: karaokeYoutubeUrl });
   };
 
   const handleOpen = () => {
     setLyrics(currentLyrics || '');
     setYoutubeUrl(currentYoutubeUrl || '');
+    setKaraokeYoutubeUrl(currentKaraokeYoutubeUrl || '');
     setIsOpen(true);
   };
 
@@ -114,6 +117,23 @@ export function LyricEditor({ songId, currentLyrics, currentYoutubeUrl, hasExist
               />
               <p className="text-xs text-muted-foreground">
                 Paste a YouTube video URL to embed the music player
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="karaoke-youtube-url" className="flex items-center gap-2">
+                <Youtube className="h-4 w-4 text-purple-500" />
+                Karaoke YouTube URL
+              </Label>
+              <Input
+                id="karaoke-youtube-url"
+                value={karaokeYoutubeUrl}
+                onChange={(e) => setKaraokeYoutubeUrl(e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=... (optional)"
+                className="font-mono text-sm"
+              />
+              <p className="text-xs text-muted-foreground">
+                Optional: Add a karaoke/instrumental version
               </p>
             </div>
 
