@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Calendar, Disc, Youtube, Eye, Lock, ChevronDown, Mic } from 'lucide-react';
@@ -36,6 +36,7 @@ export default function Song() {
   const { data: songTags = [] } = useSongTags(id);
   const { data: songLanguages = [] } = useSongLanguages(id);
   const [videoType, setVideoType] = useState<'regular' | 'karaoke'>('regular');
+  const [videoTypeInitialized, setVideoTypeInitialized] = useState(false);
 
   const { data: song, isLoading } = useQuery({
     queryKey: ['song', id],
@@ -68,6 +69,14 @@ export default function Song() {
     },
     enabled: !!id,
   });
+
+  // Default to karaoke if available
+  useEffect(() => {
+    if (song && !videoTypeInitialized) {
+      setVideoType(song.karaoke_youtube_url ? 'karaoke' : 'regular');
+      setVideoTypeInitialized(true);
+    }
+  }, [song, videoTypeInitialized]);
 
   if (isLoading) {
     return (
