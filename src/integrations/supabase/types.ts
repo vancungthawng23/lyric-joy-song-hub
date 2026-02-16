@@ -402,6 +402,7 @@ export type Database = {
           created_at: string
           id: string
           is_featured: boolean | null
+          karaoke_youtube_url: string | null
           release_year: number | null
           title: string
           updated_at: string
@@ -415,6 +416,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_featured?: boolean | null
+          karaoke_youtube_url?: string | null
           release_year?: number | null
           title: string
           updated_at?: string
@@ -428,6 +430,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_featured?: boolean | null
+          karaoke_youtube_url?: string | null
           release_year?: number | null
           title?: string
           updated_at?: string

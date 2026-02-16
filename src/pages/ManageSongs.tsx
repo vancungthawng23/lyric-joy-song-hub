@@ -67,6 +67,7 @@ export default function ManageSongs() {
     album: '',
     release_year: '',
     youtube_url: '',
+    karaoke_youtube_url: '',
     lyrics: '',
   });
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
@@ -132,6 +133,7 @@ export default function ManageSongs() {
           album: newSong.album || null,
           release_year: newSong.release_year ? parseInt(newSong.release_year) : null,
           youtube_url: newSong.youtube_url || null,
+          karaoke_youtube_url: newSong.karaoke_youtube_url || null,
         })
         .select('id')
         .single();
@@ -169,7 +171,7 @@ export default function ManageSongs() {
       queryClient.invalidateQueries({ queryKey: ['artist-songs-admin', selectedArtist?.id] });
       toast.success('Song added successfully!');
       setIsAddSongOpen(false);
-      setNewSong({ title: '', album: '', release_year: '', youtube_url: '', lyrics: '' });
+      setNewSong({ title: '', album: '', release_year: '', youtube_url: '', karaoke_youtube_url: '', lyrics: '' });
       setSelectedTagIds([]);
       setSelectedLanguageIds([]);
     },
@@ -721,6 +723,22 @@ export default function ManageSongs() {
                   value={newSong.youtube_url}
                   onChange={(e) => setNewSong({ ...newSong, youtube_url: e.target.value })}
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="karaoke-youtube" className="flex items-center gap-2">
+                  <Youtube className="h-4 w-4 text-purple-500" />
+                  Karaoke YouTube URL
+                </Label>
+                <Input
+                  id="karaoke-youtube"
+                  placeholder="https://www.youtube.com/watch?v=... (optional)"
+                  value={newSong.karaoke_youtube_url}
+                  onChange={(e) => setNewSong({ ...newSong, karaoke_youtube_url: e.target.value })}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Optional: Add a karaoke/instrumental version
+                </p>
               </div>
 
               {/* Tags */}
