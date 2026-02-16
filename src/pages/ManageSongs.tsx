@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, Music, Plus, X, Youtube, Disc, Calendar, Trash2, UserPlus, Camera, Loader2 } from 'lucide-react';
+import { Search, Music, Plus, X, Youtube, Disc, Calendar, Trash2, UserPlus, Camera, Loader2, Edit, ExternalLink } from 'lucide-react';
 import { ImageCropDialog } from '@/components/shared/ImageCropDialog';
 import { songUrl } from '@/lib/urlHelpers';
 import { supabase } from '@/integrations/supabase/client';
@@ -608,13 +608,12 @@ export default function ManageSongs() {
               ) : artistSongs && artistSongs.length > 0 ? (
                 <div className="space-y-2">
                     {artistSongs.map((song) => (
-                      <button
+                      <div
                         key={song.id}
-                        onClick={() => setEditingSongId(song.id)}
-                        className="w-full flex items-center justify-between p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors text-left"
+                        className="flex items-center justify-between p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
                       >
                         <div className="flex-1 min-w-0">
-                          <span className="font-medium hover:text-primary transition-colors">
+                          <span className="font-medium">
                             {song.title}
                           </span>
                           <div className="flex items-center gap-3 text-sm text-muted-foreground">
@@ -635,20 +634,35 @@ export default function ManageSongs() {
                             )}
                           </div>
                         </div>
-                        {isSuperAdmin && (
+                        <div className="flex items-center gap-1">
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSongToDelete(song);
-                            }}
+                            className="text-muted-foreground hover:text-primary"
+                            onClick={() => setEditingSongId(song.id)}
+                            title="Edit song"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Edit className="h-4 w-4" />
                           </Button>
-                        )}
-                      </button>
+                          <Link
+                            to={songUrl(song.id, selectedArtist?.name || 'unknown', song.title)}
+                            className="inline-flex items-center justify-center h-9 w-9 rounded-md text-muted-foreground hover:text-primary hover:bg-accent transition-colors"
+                            title="View song page"
+                          >
+                            <ExternalLink className="h-4 w-4" />
+                          </Link>
+                          {isSuperAdmin && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                              onClick={() => setSongToDelete(song)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
                     ))}
                 </div>
               ) : (
