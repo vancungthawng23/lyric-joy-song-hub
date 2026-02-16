@@ -27,6 +27,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth';
 import { Navigate, Link } from 'react-router-dom';
 import { AllArtistsList } from '@/components/admin/AllArtistsList';
+import { EditSongDialog } from '@/components/admin/EditSongDialog';
 
 interface Artist {
   id: string;
@@ -54,6 +55,7 @@ export default function ManageSongs() {
   const [isAddArtistOpen, setIsAddArtistOpen] = useState(false);
   const [isEditArtistOpen, setIsEditArtistOpen] = useState(false);
   const [songToDelete, setSongToDelete] = useState<Song | null>(null);
+  const [editingSongId, setEditingSongId] = useState<string | null>(null);
   const [artistToDelete, setArtistToDelete] = useState<Artist | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
@@ -605,48 +607,49 @@ export default function ManageSongs() {
                 </div>
               ) : artistSongs && artistSongs.length > 0 ? (
                 <div className="space-y-2">
-                  {artistSongs.map((song) => (
-                    <div
-                      key={song.id}
-                      className="flex items-center justify-between p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors"
-                    >
-                      <div className="flex-1 min-w-0">
-                        <Link 
-                          to={songUrl(song.id, selectedArtist?.name || 'unknown', song.title)}
-                          className="font-medium hover:text-primary transition-colors"
-                        >
-                          {song.title}
-                        </Link>
-                        <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                          {song.album && (
-                            <span className="flex items-center gap-1">
-                              <Disc className="h-3 w-3" />
-                              {song.album}
-                            </span>
-                          )}
-                          {song.release_year && (
-                            <span className="flex items-center gap-1">
-                              <Calendar className="h-3 w-3" />
-                              {song.release_year}
-                            </span>
-                          )}
-                          {song.youtube_url && (
-                            <Youtube className="h-4 w-4 text-red-500" />
-                          )}
+                    {artistSongs.map((song) => (
+                      <button
+                        key={song.id}
+                        onClick={() => setEditingSongId(song.id)}
+                        className="w-full flex items-center justify-between p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors text-left"
+                      >
+                        <div className="flex-1 min-w-0">
+                          <span className="font-medium hover:text-primary transition-colors">
+                            {song.title}
+                          </span>
+                          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                            {song.album && (
+                              <span className="flex items-center gap-1">
+                                <Disc className="h-3 w-3" />
+                                {song.album}
+                              </span>
+                            )}
+                            {song.release_year && (
+                              <span className="flex items-center gap-1">
+                                <Calendar className="h-3 w-3" />
+                                {song.release_year}
+                              </span>
+                            )}
+                            {song.youtube_url && (
+                              <Youtube className="h-4 w-4 text-red-500" />
+                            )}
+                          </div>
                         </div>
-                      </div>
-                      {isSuperAdmin && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                          onClick={() => setSongToDelete(song)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                  ))}
+                        {isSuperAdmin && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSongToDelete(song);
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </button>
+                    ))}
                 </div>
               ) : (
                 <div className="text-center py-12 text-muted-foreground">
@@ -668,6 +671,14 @@ export default function ManageSongs() {
 
         {/* All Artists Section */}
         <AllArtistsList onSelectArtist={handleSelectArtist} />
+
+        {/* Edit Song Dialog */}
+        <EditSongDialog
+          songId={editingSongId}
+          open={!!editingSongId}
+          onOpenChange={(open) => { if (!open) setEditingSongId(null); }}
+          onSaved={() => queryClient.invalidateQueries({ queryKey: ['artist-songs-admin', selectedArtist?.id] })}
+        />
 
         {/* Add Song Dialog */}
         <Dialog open={isAddSongOpen} onOpenChange={setIsAddSongOpen}>
