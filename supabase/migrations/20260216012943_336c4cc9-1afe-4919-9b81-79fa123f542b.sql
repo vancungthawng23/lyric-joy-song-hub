@@ -1,0 +1,1 @@
+ALTER TABLE public.site_settings ADD COLUMN banner_icon_url text;
