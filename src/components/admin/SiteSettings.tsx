@@ -16,6 +16,7 @@ interface SiteSettings {
   logo_url: string | null;
   logo_shape: string;
   welcome_message: string;
+  banner_icon_url: string | null;
 }
 
 type LogoShape = 'circle' | 'rounded' | 'square';
@@ -32,14 +33,18 @@ export function SiteSettings() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const bannerIconInputRef = useRef<HTMLInputElement>(null);
   const [siteTitle, setSiteTitle] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
   const [logoShape, setLogoShape] = useState<LogoShape>('rounded');
   const [welcomeMessage, setWelcomeMessage] = useState('Welcome back! 👋');
+  const [bannerIconUrl, setBannerIconUrl] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const [isUploadingBannerIcon, setIsUploadingBannerIcon] = useState(false);
   const [cropDialogOpen, setCropDialogOpen] = useState(false);
   const [pendingImageSrc, setPendingImageSrc] = useState<string | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [cropTarget, setCropTarget] = useState<'logo' | 'banner-icon'>('logo');
 
   const { data: settings, isLoading } = useQuery({
     queryKey: ['site-settings'],
@@ -59,42 +64,34 @@ export function SiteSettings() {
       setLogoUrl(settings.logo_url || '');
       setLogoShape((settings.logo_shape as LogoShape) || 'rounded');
       setWelcomeMessage(settings.welcome_message || 'Welcome back! 👋');
+      setBannerIconUrl(settings.banner_icon_url || '');
     }
   }, [settings]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, target: 'logo' | 'banner-icon') => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     if (!ALLOWED_TYPES.includes(file.type)) {
-      toast({
-        title: 'Invalid file type',
-        description: 'Please upload a JPG, PNG, GIF, WebP, or SVG image.',
-        variant: 'destructive',
-      });
+      toast({ title: 'Invalid file type', description: 'Please upload a JPG, PNG, GIF, WebP, or SVG image.', variant: 'destructive' });
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      toast({
-        title: 'File too large',
-        description: 'Please upload an image smaller than 5MB.',
-        variant: 'destructive',
-      });
+      toast({ title: 'File too large', description: 'Please upload an image smaller than 5MB.', variant: 'destructive' });
       return;
     }
 
-    // For SVGs, skip cropping
     if (file.type === 'image/svg+xml') {
-      uploadFile(file);
+      uploadFile(file, target);
       return;
     }
 
-    // Show crop dialog for raster images
     const reader = new FileReader();
     reader.onload = () => {
       setPendingImageSrc(reader.result as string);
       setPendingFile(file);
+      setCropTarget(target);
       setCropDialogOpen(true);
     };
     reader.readAsDataURL(file);
@@ -104,17 +101,19 @@ export function SiteSettings() {
     setCropDialogOpen(false);
     setPendingImageSrc(null);
     const ext = pendingFile?.name.split('.').pop() || 'jpg';
-    const croppedFile = new File([croppedBlob], `cropped-logo.${ext}`, { type: 'image/jpeg' });
+    const croppedFile = new File([croppedBlob], `cropped-${cropTarget}.${ext}`, { type: 'image/jpeg' });
     setPendingFile(null);
-    await uploadFile(croppedFile);
+    await uploadFile(croppedFile, cropTarget);
   };
 
-  const uploadFile = async (file: File) => {
-    setIsUploading(true);
+  const uploadFile = async (file: File, target: 'logo' | 'banner-icon') => {
+    const setUploading = target === 'logo' ? setIsUploading : setIsUploadingBannerIcon;
+    const setUrl = target === 'logo' ? setLogoUrl : setBannerIconUrl;
+    setUploading(true);
     try {
       const fileExt = file.name.split('.').pop();
-      const fileName = `logo-${Date.now()}.${fileExt}`;
-      const filePath = `logo/${fileName}`;
+      const fileName = `${target}-${Date.now()}.${fileExt}`;
+      const filePath = `${target}/${fileName}`;
 
       const { error: uploadError } = await supabase.storage
         .from('site-assets')
@@ -126,19 +125,12 @@ export function SiteSettings() {
         .from('site-assets')
         .getPublicUrl(filePath);
 
-      setLogoUrl(publicUrl);
-      toast({
-        title: 'Logo uploaded',
-        description: 'Click Save Settings to apply changes.',
-      });
+      setUrl(publicUrl);
+      toast({ title: `${target === 'logo' ? 'Logo' : 'Banner icon'} uploaded`, description: 'Click Save Settings to apply changes.' });
     } catch (error: any) {
-      toast({
-        title: 'Upload failed',
-        description: error.message,
-        variant: 'destructive',
-      });
+      toast({ title: 'Upload failed', description: error.message, variant: 'destructive' });
     } finally {
-      setIsUploading(false);
+      setUploading(false);
     }
   };
 
@@ -159,6 +151,7 @@ export function SiteSettings() {
           logo_url: logoUrl || null,
           logo_shape: logoShape,
           welcome_message: welcomeMessage,
+          banner_icon_url: bannerIconUrl || null,
         } as any)
         .eq('id', settings.id);
       if (error) throw error;
@@ -310,7 +303,7 @@ export function SiteSettings() {
               ref={fileInputRef}
               type="file"
               accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml"
-              onChange={handleFileChange}
+              onChange={(e) => handleFileSelect(e, 'logo')}
               className="hidden"
             />
             <Button
@@ -351,6 +344,60 @@ export function SiteSettings() {
           </div>
         </div>
 
+        {/* Banner Icon */}
+        <div className="space-y-4">
+          <Label>Banner Icon</Label>
+          <p className="text-xs text-muted-foreground">
+            The icon displayed at the top of the welcome banner popup
+          </p>
+          <div className="flex flex-col items-center gap-4 p-6 rounded-lg bg-muted/50 border">
+            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center overflow-hidden">
+              {bannerIconUrl ? (
+                <img src={bannerIconUrl} alt="Banner icon" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-3xl">🎵</span>
+              )}
+            </div>
+            {bannerIconUrl && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setBannerIconUrl('')}
+                className="text-destructive hover:text-destructive"
+              >
+                <X className="h-4 w-4 mr-1" />
+                Remove Icon
+              </Button>
+            )}
+          </div>
+          <input
+            ref={bannerIconInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml"
+            onChange={(e) => handleFileSelect(e, 'banner-icon')}
+            className="hidden"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => bannerIconInputRef.current?.click()}
+            disabled={isUploadingBannerIcon}
+            className="w-full"
+          >
+            {isUploadingBannerIcon ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Uploading...
+              </>
+            ) : (
+              <>
+                <Upload className="h-4 w-4 mr-2" />
+                Upload Banner Icon
+              </>
+            )}
+          </Button>
+        </div>
+
         <Button
           onClick={handleSave}
           disabled={updateMutation.isPending}
@@ -370,11 +417,12 @@ export function SiteSettings() {
             setPendingImageSrc(null);
             setPendingFile(null);
             if (fileInputRef.current) fileInputRef.current.value = '';
+            if (bannerIconInputRef.current) bannerIconInputRef.current.value = '';
           }}
           onCropComplete={handleCropComplete}
           aspectRatio={1}
-          cropShape={logoShape === 'circle' ? 'round' : 'rect'}
-          title="Adjust Logo"
+          cropShape="round"
+          title={cropTarget === 'logo' ? 'Adjust Logo' : 'Adjust Banner Icon'}
         />
       )}
     </Card>

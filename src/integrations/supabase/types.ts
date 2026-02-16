@@ -231,6 +231,7 @@ export type Database = {
           banner_cta_text: string
           banner_description: string
           banner_dismiss_text: string
+          banner_icon_url: string | null
           banner_sponsor_label: string
           banner_title: string
           created_at: string
@@ -245,6 +246,7 @@ export type Database = {
           banner_cta_text?: string
           banner_description?: string
           banner_dismiss_text?: string
+          banner_icon_url?: string | null
           banner_sponsor_label?: string
           banner_title?: string
           created_at?: string
@@ -259,6 +261,7 @@ export type Database = {
           banner_cta_text?: string
           banner_description?: string
           banner_dismiss_text?: string
+          banner_icon_url?: string | null
           banner_sponsor_label?: string
           banner_title?: string
           created_at?: string

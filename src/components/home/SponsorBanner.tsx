@@ -26,6 +26,7 @@ interface BannerSettings {
   banner_sponsor_label: string;
   banner_cta_text: string;
   banner_dismiss_text: string;
+  banner_icon_url: string | null;
 }
 
 export function SponsorBanner() {
@@ -43,12 +44,12 @@ export function SponsorBanner() {
     },
   });
 
-  const { data: bannerSettings } = useQuery({
+const { data: bannerSettings } = useQuery({
     queryKey: ['banner-settings'],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('site_settings')
-        .select('banner_title, banner_description, banner_sponsor_label, banner_cta_text, banner_dismiss_text')
+        .select('banner_title, banner_description, banner_sponsor_label, banner_cta_text, banner_dismiss_text, banner_icon_url')
         .single();
       if (error) return null;
       return data as BannerSettings;
@@ -92,8 +93,12 @@ export function SponsorBanner() {
         </button>
         
         <DialogHeader className="text-center space-y-4">
-          <div className="mx-auto w-20 h-20 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-            <span className="text-3xl">🎵</span>
+          <div className="mx-auto w-20 h-20 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center overflow-hidden">
+            {bannerSettings?.banner_icon_url ? (
+              <img src={bannerSettings.banner_icon_url} alt="Banner icon" className="w-full h-full object-cover" />
+            ) : (
+              <span className="text-3xl">🎵</span>
+            )}
           </div>
           <DialogTitle className="text-2xl sm:text-3xl gradient-text">
             {title}
