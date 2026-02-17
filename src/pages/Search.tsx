@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Search as SearchIcon, SlidersHorizontal, X, Music, Play, Youtube, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -75,19 +75,24 @@ export default function Search() {
   }, [searchParams, setSearchParams]);
 
   // Debounce search input and sync to URL
-  useMemo(() => {
-    const timer = setTimeout(() => {
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => {
+    debounceRef.current = setTimeout(() => {
       setDebouncedQuery(inputValue);
       if (inputValue !== searchQuery) {
         updateSearchParams({ q: inputValue, page: null });
       }
     }, 300);
-    return () => clearTimeout(timer);
+    return () => clearTimeout(debounceRef.current);
   }, [inputValue]);
 
-  // Sync input value when URL changes (e.g., browser back/forward)
-  useMemo(() => {
-    setInputValue(searchQuery);
+  // Sync input value when URL changes externally (e.g., browser back/forward)
+  const isUserTyping = useRef(false);
+  useEffect(() => {
+    if (!isUserTyping.current) {
+      setInputValue(searchQuery);
+    }
+    isUserTyping.current = false;
   }, [searchQuery]);
 
   // Reset page when artist filter changes
@@ -288,7 +293,7 @@ export default function Search() {
                 type="text"
                 placeholder="Search by song title or artist..."
                 value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
+                onChange={(e) => { isUserTyping.current = true; setInputValue(e.target.value); }}
                 className="pl-10 pr-9 h-10 text-sm bg-card border-border/50 focus:border-primary"
               />
               {inputValue && (
