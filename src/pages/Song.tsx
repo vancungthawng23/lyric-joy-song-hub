@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Calendar, Disc, Youtube, Eye, Lock, ChevronDown, Mic } from 'lucide-react';
+import { ArrowLeft, Calendar, Disc, Youtube, Eye, ChevronDown, Mic } from 'lucide-react';
 import { ShareButtons } from '@/components/song/ShareButtons';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { supabase } from '@/integrations/supabase/client';
@@ -234,7 +234,7 @@ export default function Song() {
           </div>
 
           {/* YouTube Video */}
-          {(song.youtube_url || song.karaoke_youtube_url) && user && (
+          {(song.youtube_url || song.karaoke_youtube_url) && (
             <div className="mt-8">
               <div className="flex items-center gap-2 mb-4">
                 {song.karaoke_youtube_url && song.youtube_url ? (
@@ -297,47 +297,17 @@ export default function Song() {
               )}
             </div>
 
-            {user ? (
-              <div className="bg-card rounded-lg p-6 border border-border/50">
-                {getLyricsContent(song.lyrics) ? (
-                  <div className="lyrics-text text-foreground/90 whitespace-pre-wrap">
-                    {getLyricsContent(song.lyrics)}
-                  </div>
-                ) : (
-                  <p className="text-muted-foreground text-center py-8">
-                    Lyrics not available yet. Check back soon!
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="relative rounded-lg overflow-hidden max-h-[320px]">
-                {/* Blurred actual content - capped height */}
-                <div className="bg-card rounded-lg p-6 border border-border/50 select-none pointer-events-none max-h-[320px] overflow-hidden" aria-hidden="true">
-                  <div className="lyrics-text text-foreground/90 whitespace-pre-wrap leading-relaxed" style={{ filter: 'blur(5px)' }}>
-                    {getLyricsContent(song.lyrics) || 
-                      "I've been walking down this road alone\nSearching for a place to call my own\nThe stars above they guide my way\nThrough the darkness into day\n\nHold on to what you believe\nDon't let the world make you leave\nEvery step you take is closer now\nTo finding what you need somehow\n\nThe morning light breaks through the rain\nWashing away yesterday's pain\nI hear your voice inside my mind\nA melody so undefined"}
-                  </div>
+            <div className="bg-card rounded-lg p-6 border border-border/50">
+              {getLyricsContent(song.lyrics) ? (
+                <div className="lyrics-text text-foreground/90 whitespace-pre-wrap">
+                  {getLyricsContent(song.lyrics)}
                 </div>
-
-                {/* Sign-in overlay - positioned at top */}
-                <div className="absolute inset-0 flex flex-col items-center justify-start pt-8 rounded-lg" style={{ background: 'linear-gradient(to bottom, hsl(var(--background) / 0.1) 0%, hsl(var(--background) / 0.6) 30%, hsl(var(--background) / 0.95) 80%)' }}>
-                  <div className="flex flex-col items-center gap-3 max-w-sm text-center px-6">
-                    <div className="w-12 h-12 rounded-full bg-primary/15 flex items-center justify-center">
-                      <Lock className="w-6 h-6 text-primary" />
-                    </div>
-                    <h3 className="text-lg font-display font-bold">
-                      Sign in to view lyrics
-                    </h3>
-                    <p className="text-muted-foreground text-sm">
-                      Create a free account to unlock full lyrics for all your favorite songs.
-                    </p>
-                    <Button onClick={signInWithGoogle} className="glow-effect mt-1" size="sm">
-                      Sign in with Google
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            )}
+              ) : (
+                <p className="text-muted-foreground text-center py-8">
+                  Lyrics not available yet. Check back soon!
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </div>
