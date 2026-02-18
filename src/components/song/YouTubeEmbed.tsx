@@ -1,5 +1,6 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/lib/auth';
 
 interface YouTubeEmbedProps {
   url: string;
@@ -26,8 +27,11 @@ export function YouTubeEmbed({ url, title, songId }: YouTubeEmbedProps) {
   const playerRef = useRef<YT.Player | null>(null);
   const hasTrackedRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const { isAdmin } = useAuth();
 
   const incrementViewCount = useCallback(async () => {
+    // Don't track views for admin users
+    if (isAdmin) return;
     if (hasTrackedRef.current) return;
     hasTrackedRef.current = true;
     
@@ -36,7 +40,7 @@ export function YouTubeEmbed({ url, title, songId }: YouTubeEmbedProps) {
     } catch (error) {
       console.error('Failed to track view:', error);
     }
-  }, [songId]);
+  }, [songId, isAdmin]);
 
   useEffect(() => {
     if (!videoId) return;
