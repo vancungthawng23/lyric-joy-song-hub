@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/lib/auth';
 
 const VISITOR_ID_KEY = 'lyrix_visitor_id';
 const TRACKED_PAGES = ['/', '/search'];
@@ -19,15 +20,18 @@ function getOrCreateVisitorId(): string {
 export function usePageTracking() {
   const location = useLocation();
   const lastTrackedRef = useRef<string | null>(null);
+  const { isAdmin } = useAuth();
 
   useEffect(() => {
+    // Don't track admin users
+    if (isAdmin) return;
+
     // Only track home and search pages
     if (!TRACKED_PAGES.includes(location.pathname)) {
       return;
     }
 
     // Prevent double tracking (React StrictMode runs effects twice)
-    const trackKey = `${location.pathname}-${Date.now()}`;
     if (lastTrackedRef.current === location.pathname) {
       return;
     }
@@ -44,11 +48,10 @@ export function usePageTracking() {
           referrer: document.referrer || null,
         });
       } catch (error) {
-        // Silently fail - don't disrupt user experience
         console.error('Failed to track page visit:', error);
       }
     };
 
     trackVisit();
-  }, [location.pathname]);
+  }, [location.pathname, isAdmin]);
 }
