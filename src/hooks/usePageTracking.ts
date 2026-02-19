@@ -23,8 +23,11 @@ export function usePageTracking() {
   const { isAdmin } = useAuth();
 
   useEffect(() => {
-    // Don't track admin users
-    if (isAdmin) return;
+    // Don't track admin users - also clear their visitor cookie
+    if (isAdmin) {
+      localStorage.removeItem('lyrix_visitor_id');
+      return;
+    }
 
     // Only track home and search pages
     if (!TRACKED_PAGES.includes(location.pathname)) {

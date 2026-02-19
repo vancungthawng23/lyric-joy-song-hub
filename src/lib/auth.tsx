@@ -48,7 +48,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // Track login location on SIGNED_IN event (not on token refresh)
           if (event === 'SIGNED_IN' && !hasTrackedLogin.current) {
             hasTrackedLogin.current = true;
-            trackLoginLocation(session);
+            
+            // Check roles first, then conditionally track
+            const { data: rolesData } = await supabase
+              .from('user_roles')
+              .select('role')
+              .eq('user_id', session.user.id);
+            const roles = rolesData?.map(r => r.role) || [];
+            const userIsAdmin = roles.includes('admin') || roles.includes('super_admin');
+            
+            // Clear visitor cookie for admins so their visits are never counted
+            if (userIsAdmin) {
+              localStorage.removeItem('lyrix_visitor_id');
+            } else {
+              trackLoginLocation(session);
+            }
             // Show welcome message from site settings
             supabase
               .from('site_settings')
