@@ -76,7 +76,13 @@ export default function Search() {
 
   // Debounce search input and sync to URL
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const isInitialMount = useRef(true);
   useEffect(() => {
+    // On initial mount, set immediately without debounce to prevent empty flash
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
     debounceRef.current = setTimeout(() => {
       setDebouncedQuery(inputValue);
       if (inputValue !== searchQuery) {
