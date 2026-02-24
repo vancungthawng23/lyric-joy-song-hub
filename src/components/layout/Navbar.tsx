@@ -3,6 +3,7 @@ import { Music, Search, Heart, Menu, X, User, LogOut, Shield, Mail, Bell } from 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
@@ -35,7 +36,7 @@ export function Navbar() {
   const location = useLocation();
   const { user, isAdmin, signInWithGoogle, signOut, loading } = useAuth();
 
-  const { data: siteSettings } = useQuery({
+  const { data: siteSettings, isLoading: settingsLoading } = useQuery({
     queryKey: ['site-settings'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -100,19 +101,28 @@ export function Navbar() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 group">
-            <div className={cn(
-              "w-10 h-10 bg-primary/20 flex items-center justify-center group-hover:bg-primary/30 transition-colors overflow-hidden",
-              getShapeClass(logoShape)
-            )}>
-              {logoUrl ? (
-                <img src={logoUrl} alt={siteTitle} className="w-full h-full object-cover" />
-              ) : (
-                <Music className="w-5 h-5 text-primary" />
-              )}
-            </div>
-            <span className="font-display text-xl font-bold gradient-text">
-              {siteTitle}
-            </span>
+            {settingsLoading ? (
+              <>
+                <Skeleton className="w-10 h-10 rounded-full" />
+                <Skeleton className="h-6 w-28 rounded" />
+              </>
+            ) : (
+              <>
+                <div className={cn(
+                  "w-10 h-10 bg-primary/20 flex items-center justify-center group-hover:bg-primary/30 transition-colors overflow-hidden",
+                  getShapeClass(logoShape)
+                )}>
+                  {logoUrl ? (
+                    <img src={logoUrl} alt={siteTitle} className="w-full h-full object-cover" />
+                  ) : (
+                    <Music className="w-5 h-5 text-primary" />
+                  )}
+                </div>
+                <span className="font-display text-xl font-bold gradient-text">
+                  {siteTitle}
+                </span>
+              </>
+            )}
           </Link>
 
           {/* Desktop Navigation */}
