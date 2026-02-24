@@ -93,8 +93,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     );
 
-    // THEN check for existing session
+    // THEN check for existing session with a timeout fallback
+    // to prevent auth lock from blocking the entire app on refresh
+    const sessionTimeout = setTimeout(() => {
+      setLoading(false); // Unblock the app if auth takes too long
+    }, 3000);
+
     supabase.auth.getSession().then(({ data: { session } }) => {
+      clearTimeout(sessionTimeout);
       setSession(session);
       setUser(session?.user ?? null);
       
@@ -110,6 +116,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           });
       }
       
+      setLoading(false);
+    }).catch(() => {
+      clearTimeout(sessionTimeout);
       setLoading(false);
     });
 

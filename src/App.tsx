@@ -16,7 +16,16 @@ import Admin from "./pages/Admin";
 import ManageSongs from "./pages/ManageSongs";
 import Contact from "./pages/Contact";
 import NotFound from "./pages/NotFound";
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 2,
+      retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
+      staleTime: 1000 * 60 * 2, // 2 minutes
+      networkMode: 'always', // Don't pause queries when offline detection triggers
+    },
+  },
+});
 
 function AppRoutes() {
   usePageTracking();
