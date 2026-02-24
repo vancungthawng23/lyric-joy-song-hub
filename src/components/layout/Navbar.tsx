@@ -88,7 +88,7 @@ export function Navbar() {
     ? '/my-requests' 
     : '/request';
 
-  const siteTitle = siteSettings?.site_title || 'Vakok Lyric';
+  const siteTitle = siteSettings?.site_title || '';
   const logoUrl = siteSettings?.logo_url;
   const logoShape = siteSettings?.logo_shape;
 
