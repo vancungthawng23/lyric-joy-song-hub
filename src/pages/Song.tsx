@@ -205,7 +205,7 @@ export default function Song() {
                       <span>{song.release_year}</span>
                     </div>
                   )}
-                  {song.view_count >= 0 && (
+                  {song.view_count > 0 && (
                     <div className="flex items-center gap-1.5">
                       <Eye className="h-3.5 w-3.5" />
                       <span>{song.view_count.toLocaleString()} {song.view_count === 1 ? 'view' : 'views'}</span>
