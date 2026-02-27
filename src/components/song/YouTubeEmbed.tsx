@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
 
@@ -28,6 +29,7 @@ export function YouTubeEmbed({ url, title, songId }: YouTubeEmbedProps) {
   const hasTrackedRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const { isAdmin } = useAuth();
+  const queryClient = useQueryClient();
 
   const incrementViewCount = useCallback(async () => {
     // Don't track views for admin users
@@ -37,10 +39,12 @@ export function YouTubeEmbed({ url, title, songId }: YouTubeEmbedProps) {
     
     try {
       await supabase.rpc('increment_song_view_count', { song_id: songId });
+      // Refresh the song data so the UI updates with the new count
+      queryClient.invalidateQueries({ queryKey: ['song', songId] });
     } catch (error) {
       console.error('Failed to track view:', error);
     }
-  }, [songId, isAdmin]);
+  }, [songId, isAdmin, queryClient]);
 
   useEffect(() => {
     if (!videoId) return;
