@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search as SearchIcon, SlidersHorizontal, X, Music, Play, Youtube, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search as SearchIcon, SlidersHorizontal, X, Music, Play, Youtube, ChevronLeft, ChevronRight, TrendingUp, Sparkles } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { songUrl } from '@/lib/urlHelpers';
 import { supabase } from '@/integrations/supabase/client';
@@ -31,6 +31,8 @@ interface Song {
   cover_image_url: string | null;
   album: string | null;
   youtube_url: string | null;
+  view_count?: number;
+  created_at?: string;
   artists: {
     id: string;
     name: string;
@@ -48,7 +50,6 @@ const ITEMS_PER_PAGE = 10;
 export default function Search() {
   const [searchParams, setSearchParams] = useSearchParams();
   
-  // Read state from URL params
   const searchQuery = searchParams.get('q') || '';
   const selectedArtist = searchParams.get('artist') || 'all';
   const selectedTag = searchParams.get('tag') || 'all';
@@ -61,7 +62,8 @@ export default function Search() {
   const { data: allTags = [] } = useTags();
   const { data: allLanguages = [] } = useLanguages();
 
-  // Helper to update URL params
+  const isSearchActive = debouncedQuery.trim() !== '' || selectedArtist !== 'all' || selectedTag !== 'all' || selectedLanguage !== 'all';
+
   const updateSearchParams = useCallback((updates: Record<string, string | null>) => {
     const newParams = new URLSearchParams(searchParams);
     Object.entries(updates).forEach(([key, value]) => {
@@ -74,11 +76,9 @@ export default function Search() {
     setSearchParams(newParams, { replace: true });
   }, [searchParams, setSearchParams]);
 
-  // Debounce search input and sync to URL
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
   const isInitialMount = useRef(true);
   useEffect(() => {
-    // On initial mount, set immediately without debounce to prevent empty flash
     if (isInitialMount.current) {
       isInitialMount.current = false;
       return;
@@ -92,7 +92,6 @@ export default function Search() {
     return () => clearTimeout(debounceRef.current);
   }, [inputValue]);
 
-  // Sync input value when URL changes externally (e.g., browser back/forward)
   const isUserTyping = useRef(false);
   useEffect(() => {
     if (!isUserTyping.current) {
@@ -101,7 +100,6 @@ export default function Search() {
     isUserTyping.current = false;
   }, [searchQuery]);
 
-  // Reset page when artist filter changes
   const handleArtistChange = (value: string) => {
     updateSearchParams({ artist: value, page: null });
   };
@@ -114,7 +112,46 @@ export default function Search() {
     updateSearchParams({ lang: langId, page: null });
   };
 
-  // Fetch all artists for filter dropdown
+  // ── Top songs for initial view (no search active) ──
+  const { data: topSongs, isLoading: isLoadingTop } = useQuery({
+    queryKey: ['top-songs-search'],
+    queryFn: async () => {
+      // Fetch top 10 by view_count, then top 5 latest (for fallback/mixing)
+      const [topViewed, latestAdded] = await Promise.all([
+        supabase
+          .from('songs')
+          .select(`id, title, cover_image_url, album, youtube_url, view_count, created_at, artists!inner(id, name, image_url)`)
+          .order('view_count', { ascending: false })
+          .limit(10),
+        supabase
+          .from('songs')
+          .select(`id, title, cover_image_url, album, youtube_url, view_count, created_at, artists!inner(id, name, image_url)`)
+          .order('created_at', { ascending: false })
+          .limit(5),
+      ]);
+
+      if (topViewed.error) throw topViewed.error;
+      if (latestAdded.error) throw latestAdded.error;
+
+      // Merge: prioritize viewed songs, fill with latest if not already included
+      const ids = new Set((topViewed.data as Song[]).map(s => s.id));
+      const latest = (latestAdded.data as Song[]).filter(s => !ids.has(s.id));
+      const combined = [...(topViewed.data as Song[]), ...latest];
+
+      // Sort: songs with views first (desc), then by created_at desc for zero-view songs
+      combined.sort((a, b) => {
+        const aViews = a.view_count || 0;
+        const bViews = b.view_count || 0;
+        if (aViews !== bViews) return bViews - aViews;
+        return new Date(b.created_at || '').getTime() - new Date(a.created_at || '').getTime();
+      });
+
+      return combined.slice(0, 10);
+    },
+    enabled: !isSearchActive,
+  });
+
+  // ── Fetch artists for filter dropdown ──
   const { data: artists } = useQuery({
     queryKey: ['artists-list'],
     queryFn: async () => {
@@ -122,13 +159,12 @@ export default function Search() {
         .from('artists')
         .select('id, name')
         .order('name');
-      
       if (error) throw error;
       return data as Artist[];
     },
   });
 
-  // If tag filter is active, first get song IDs with that tag
+  // ── Tag/Language filtered song IDs ──
   const { data: tagFilteredSongIds } = useQuery({
     queryKey: ['tag-filtered-songs', selectedTag],
     queryFn: async () => {
@@ -142,7 +178,6 @@ export default function Search() {
     enabled: selectedTag !== 'all',
   });
 
-  // If language filter is active, get song IDs with that language
   const { data: langFilteredSongIds } = useQuery({
     queryKey: ['lang-filtered-songs', selectedLanguage],
     queryFn: async () => {
@@ -156,102 +191,61 @@ export default function Search() {
     enabled: selectedLanguage !== 'all',
   });
 
-  // Search songs with filters
+  // ── Search songs (only when search is active) ──
   const { data: songs, isLoading } = useQuery({
     queryKey: ['search-songs', debouncedQuery, selectedArtist, selectedTag, tagFilteredSongIds, selectedLanguage, langFilteredSongIds],
     queryFn: async () => {
-      // If tag filter active but no songs match, return empty
-      if (selectedTag !== 'all' && tagFilteredSongIds && tagFilteredSongIds.length === 0) {
-        return [];
-      }
-      if (selectedLanguage !== 'all' && langFilteredSongIds && langFilteredSongIds.length === 0) {
-        return [];
-      }
+      if (selectedTag !== 'all' && tagFilteredSongIds && tagFilteredSongIds.length === 0) return [];
+      if (selectedLanguage !== 'all' && langFilteredSongIds && langFilteredSongIds.length === 0) return [];
 
       let query = supabase
         .from('songs')
-        .select(`
-          id,
-          title,
-          cover_image_url,
-          album,
-          youtube_url,
-          artists!inner (
-            id,
-            name,
-            image_url
-          )
-        `);
+        .select(`id, title, cover_image_url, album, youtube_url, artists!inner(id, name, image_url)`);
 
       if (selectedArtist && selectedArtist !== 'all') {
         query = query.eq('artist_id', selectedArtist);
       }
-
       if (selectedTag !== 'all' && tagFilteredSongIds && tagFilteredSongIds.length > 0) {
         query = query.in('id', tagFilteredSongIds);
       }
-
       if (selectedLanguage !== 'all' && langFilteredSongIds && langFilteredSongIds.length > 0) {
-        // Intersect with language filter
         query = query.in('id', langFilteredSongIds);
       }
-
       if (debouncedQuery.trim()) {
         query = query.ilike('title', `%${debouncedQuery}%`);
       }
 
       query = query.order('title');
-
       const { data, error } = await query;
-      
       if (error) throw error;
       return data as Song[];
     },
-    enabled: (selectedTag === 'all' || tagFilteredSongIds !== undefined) && (selectedLanguage === 'all' || langFilteredSongIds !== undefined),
+    enabled: isSearchActive && (selectedTag === 'all' || tagFilteredSongIds !== undefined) && (selectedLanguage === 'all' || langFilteredSongIds !== undefined),
   });
 
-  // Also search by artist name client-side when there's a query but no artist filter
   const { data: artistMatchedSongs } = useQuery({
     queryKey: ['search-songs-by-artist', debouncedQuery, selectedArtist],
     queryFn: async () => {
-      if (!debouncedQuery.trim() || (selectedArtist && selectedArtist !== 'all')) {
-        return [];
-      }
-
+      if (!debouncedQuery.trim() || (selectedArtist && selectedArtist !== 'all')) return [];
       const { data, error } = await supabase
         .from('songs')
-        .select(`
-          id,
-          title,
-          cover_image_url,
-          album,
-          youtube_url,
-          artists!inner (
-            id,
-            name,
-            image_url
-          )
-        `)
+        .select(`id, title, cover_image_url, album, youtube_url, artists!inner(id, name, image_url)`)
         .ilike('artists.name', `%${debouncedQuery}%`)
         .order('title');
-      
       if (error) throw error;
       return data as Song[];
     },
-    enabled: !!debouncedQuery.trim() && (!selectedArtist || selectedArtist === 'all'),
+    enabled: isSearchActive && !!debouncedQuery.trim() && (!selectedArtist || selectedArtist === 'all'),
   });
 
-  // Merge and deduplicate results
   const mergedSongs = useMemo(() => {
     if (!songs) return [];
     if (!artistMatchedSongs || artistMatchedSongs.length === 0) return songs;
-    
     const songIds = new Set(songs.map(s => s.id));
     const uniqueArtistMatches = artistMatchedSongs.filter(s => !songIds.has(s.id));
     return [...songs, ...uniqueArtistMatches].sort((a, b) => a.title.localeCompare(b.title));
   }, [songs, artistMatchedSongs]);
 
-  // Pagination calculations
   const totalPages = Math.ceil(mergedSongs.length / ITEMS_PER_PAGE);
   const paginatedSongs = useMemo(() => {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -266,6 +260,7 @@ export default function Search() {
 
   const clearFilters = () => {
     setInputValue('');
+    setDebouncedQuery('');
     setSearchParams({}, { replace: true });
   };
 
@@ -275,7 +270,45 @@ export default function Search() {
     selectedLanguage !== 'all' ? 1 : 0,
   ].reduce((a, b) => a + b, 0);
 
-  const hasActiveFilters = searchQuery || activeFilterCount > 0;
+  // ── Shared song row renderer ──
+  const renderSongRow = (song: Song, index?: number) => (
+    <Link
+      key={song.id}
+      to={songUrl(song.id, song.artists?.name || 'unknown', song.title)}
+      className="group flex items-center gap-4 p-4 rounded-xl bg-card/50 hover:bg-card border border-transparent hover:border-border/50 transition-all duration-200"
+    >
+      {index !== undefined && (
+        <span className="text-lg font-bold text-muted-foreground/40 w-6 text-center shrink-0">
+          {index + 1}
+        </span>
+      )}
+      <Avatar className="h-12 w-12 ring-2 ring-background shadow-md group-hover:ring-primary/20 transition-all">
+        <AvatarImage src={song.artists.image_url || undefined} alt={song.artists.name} className="object-cover" />
+        <AvatarFallback className="bg-gradient-to-br from-primary/20 to-accent/20 text-primary font-semibold">
+          {song.artists.name.slice(0, 2).toUpperCase()}
+        </AvatarFallback>
+      </Avatar>
+      <div className="flex-1 min-w-0">
+        <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+          {song.title}
+        </h3>
+        <p className="text-sm text-muted-foreground truncate">
+          {song.artists.name}
+          {song.album && <span className="text-muted-foreground/60"> • {song.album}</span>}
+        </p>
+      </div>
+      <div className="flex items-center gap-2">
+        {song.youtube_url && (
+          <div className="w-8 h-8 rounded-full bg-red-500/10 flex items-center justify-center" title="Has video">
+            <Youtube className="h-4 w-4 text-red-500" />
+          </div>
+        )}
+        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+          <Play className="h-4 w-4 text-primary ml-0.5" fill="currentColor" />
+        </div>
+      </div>
+    </Link>
+  );
 
   return (
     <Layout>
@@ -304,7 +337,7 @@ export default function Search() {
               />
               {inputValue && (
                 <button
-                  onClick={() => { setInputValue(''); updateSearchParams({ q: null, page: null }); }}
+                  onClick={() => { setInputValue(''); setDebouncedQuery(''); updateSearchParams({ q: null, page: null }); }}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <X className="h-4 w-4" />
@@ -328,15 +361,11 @@ export default function Search() {
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-medium">Filters</p>
                   {activeFilterCount > 0 && (
-                    <button
-                      onClick={clearFilters}
-                      className="text-xs text-muted-foreground hover:text-foreground"
-                    >
+                    <button onClick={clearFilters} className="text-xs text-muted-foreground hover:text-foreground">
                       Clear all
                     </button>
                   )}
                 </div>
-
                 <div className="space-y-3">
                   <div className="space-y-1.5">
                     <label className="text-xs text-muted-foreground">Artist</label>
@@ -347,14 +376,11 @@ export default function Search() {
                       <SelectContent position="popper" sideOffset={4} className="max-h-[200px] z-[100]">
                         <SelectItem value="all">All Artists</SelectItem>
                         {artists?.map((artist) => (
-                          <SelectItem key={artist.id} value={artist.id}>
-                            {artist.name}
-                          </SelectItem>
+                          <SelectItem key={artist.id} value={artist.id}>{artist.name}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
-
                   <div className="space-y-1.5">
                     <label className="text-xs text-muted-foreground">Tag</label>
                     <Select value={selectedTag} onValueChange={handleTagChange}>
@@ -364,14 +390,11 @@ export default function Search() {
                       <SelectContent position="popper" sideOffset={4} className="max-h-[200px] z-[100]">
                         <SelectItem value="all">All Tags</SelectItem>
                         {allTags.map((tag) => (
-                          <SelectItem key={tag.id} value={tag.id}>
-                            {tag.name}
-                          </SelectItem>
+                          <SelectItem key={tag.id} value={tag.id}>{tag.name}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
-
                   <div className="space-y-1.5">
                     <label className="text-xs text-muted-foreground">Language</label>
                     <Select value={selectedLanguage} onValueChange={handleLanguageChange}>
@@ -381,9 +404,7 @@ export default function Search() {
                       <SelectContent position="popper" sideOffset={4} className="max-h-[200px] z-[100]">
                         <SelectItem value="all">All Languages</SelectItem>
                         {allLanguages.map((lang) => (
-                          <SelectItem key={lang.id} value={lang.id}>
-                            {lang.name}
-                          </SelectItem>
+                          <SelectItem key={lang.id} value={lang.id}>{lang.name}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -393,7 +414,7 @@ export default function Search() {
             </Popover>
           </div>
 
-          {/* Active filter badges - always reserve space to prevent layout shift */}
+          {/* Active filter badges */}
           <div className="min-h-[28px] mt-3 flex flex-wrap gap-1.5 items-center">
             {selectedArtist !== 'all' && (
               <Badge variant="secondary" className="gap-1 text-xs">
@@ -416,160 +437,128 @@ export default function Search() {
           </div>
         </div>
 
-        {/* Results */}
+        {/* Results Area */}
         <div className="min-h-[600px]">
-          {isLoading ? (
-            <div className="space-y-2">
-              {/* Results count skeleton */}
-              <Skeleton className="h-4 w-32 mb-4" />
-              
-              {Array.from({ length: 10 }).map((_, i) => (
-                <div key={i} className="flex items-center gap-4 p-4 rounded-xl bg-card/50 border border-transparent">
-                  <Skeleton className="h-12 w-12 rounded-full" />
-                  <div className="flex-1 min-w-0 space-y-2">
-                    <Skeleton className="h-5 w-2/5" />
-                    <Skeleton className="h-4 w-1/3" />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Skeleton className="h-8 w-8 rounded-full" />
-                    <Skeleton className="h-10 w-10 rounded-full" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : mergedSongs && mergedSongs.length > 0 ? (
-            <>
-              <p className="text-sm text-muted-foreground mb-4">
-                Found {mergedSongs.length} {mergedSongs.length === 1 ? 'song' : 'songs'}
-                {totalPages > 1 && ` • Page ${currentPage} of ${totalPages}`}
+          {!isSearchActive ? (
+            /* ── Initial View: Top Songs ── */
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <TrendingUp className="h-5 w-5 text-primary" />
+                <h2 className="text-xl font-bold">Top Songs</h2>
+              </div>
+              <p className="text-sm text-muted-foreground mb-6">
+                Most popular songs right now — search above to find more!
               </p>
-              
-              {/* Results List */}
-              <div className="space-y-2">
-                {paginatedSongs.map((song) => (
-                  <Link
-                    key={song.id}
-                    to={songUrl(song.id, song.artists?.name || 'unknown', song.title)}
-                    className="group flex items-center gap-4 p-4 rounded-xl bg-card/50 hover:bg-card border border-transparent hover:border-border/50 transition-all duration-200"
-                  >
-                    {/* Artist Avatar */}
-                    <Avatar className="h-12 w-12 ring-2 ring-background shadow-md group-hover:ring-primary/20 transition-all">
-                      <AvatarImage 
-                        src={song.artists.image_url || undefined} 
-                        alt={song.artists.name}
-                        className="object-cover"
-                      />
-                      <AvatarFallback className="bg-gradient-to-br from-primary/20 to-accent/20 text-primary font-semibold">
-                        {song.artists.name.slice(0, 2).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
 
-                    {/* Song Info */}
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors truncate">
-                        {song.title}
-                      </h3>
-                      <p className="text-sm text-muted-foreground truncate">
-                        {song.artists.name}
-                        {song.album && <span className="text-muted-foreground/60"> • {song.album}</span>}
-                      </p>
-                    </div>
-
-                    {/* Indicators */}
-                    <div className="flex items-center gap-2">
-                      {song.youtube_url && (
-                        <div className="w-8 h-8 rounded-full bg-red-500/10 flex items-center justify-center" title="Has video">
-                          <Youtube className="h-4 w-4 text-red-500" />
-                        </div>
-                      )}
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Play className="h-4 w-4 text-primary ml-0.5" fill="currentColor" />
+              {isLoadingTop ? (
+                <div className="space-y-2">
+                  {Array.from({ length: 10 }).map((_, i) => (
+                    <div key={i} className="flex items-center gap-4 p-4 rounded-xl bg-card/50 border border-transparent">
+                      <Skeleton className="h-6 w-6 rounded" />
+                      <Skeleton className="h-12 w-12 rounded-full" />
+                      <div className="flex-1 min-w-0 space-y-2">
+                        <Skeleton className="h-5 w-2/5" />
+                        <Skeleton className="h-4 w-1/3" />
                       </div>
                     </div>
-                  </Link>
-                ))}
+                  ))}
+                </div>
+              ) : topSongs && topSongs.length > 0 ? (
+                <div className="space-y-2">
+                  {topSongs.map((song, i) => renderSongRow(song, i))}
+                </div>
+              ) : (
+                <div className="text-center py-20">
+                  <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
+                    <Music className="w-10 h-10 text-muted-foreground" />
+                  </div>
+                  <h3 className="text-xl font-semibold mb-2">No songs yet</h3>
+                  <p className="text-muted-foreground">Songs will appear here once they're added.</p>
+                </div>
+              )}
+
+              {/* Prompt to search */}
+              <div className="mt-8 p-5 rounded-2xl border border-border/50 bg-card/30 text-center">
+                <Sparkles className="h-6 w-6 text-primary mx-auto mb-2" />
+                <p className="font-medium mb-1">Looking for a specific song?</p>
+                <p className="text-sm text-muted-foreground">
+                  Use the search bar above to find any song by title or artist name.
+                </p>
               </div>
-
-              {/* Pagination Controls */}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-2 mt-8">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => goToPage(currentPage - 1)}
-                    disabled={currentPage === 1}
-                    className="gap-1"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                    Previous
-                  </Button>
-                  
-                  <div className="flex items-center gap-1">
-                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-                      // Show first, last, current, and adjacent pages
-                      const showPage = 
-                        page === 1 || 
-                        page === totalPages || 
-                        Math.abs(page - currentPage) <= 1;
-                      
-                      const showEllipsis = 
-                        (page === 2 && currentPage > 3) ||
-                        (page === totalPages - 1 && currentPage < totalPages - 2);
-
-                      if (showEllipsis && !showPage) {
-                        return (
-                          <span key={page} className="px-2 text-muted-foreground">
-                            ...
-                          </span>
-                        );
-                      }
-
-                      if (!showPage) return null;
-
-                      return (
-                        <Button
-                          key={page}
-                          variant={currentPage === page ? "default" : "outline"}
-                          size="sm"
-                          onClick={() => goToPage(page)}
-                          className="w-9 h-9 p-0"
-                        >
-                          {page}
-                        </Button>
-                      );
-                    })}
+            </div>
+          ) : (
+            /* ── Search Results ── */
+            <>
+              {isLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-32 mb-4" />
+                  {Array.from({ length: 10 }).map((_, i) => (
+                    <div key={i} className="flex items-center gap-4 p-4 rounded-xl bg-card/50 border border-transparent">
+                      <Skeleton className="h-12 w-12 rounded-full" />
+                      <div className="flex-1 min-w-0 space-y-2">
+                        <Skeleton className="h-5 w-2/5" />
+                        <Skeleton className="h-4 w-1/3" />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Skeleton className="h-8 w-8 rounded-full" />
+                        <Skeleton className="h-10 w-10 rounded-full" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : mergedSongs && mergedSongs.length > 0 ? (
+                <>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Found {mergedSongs.length} {mergedSongs.length === 1 ? 'song' : 'songs'}
+                    {totalPages > 1 && ` • Page ${currentPage} of ${totalPages}`}
+                  </p>
+                  <div className="space-y-2">
+                    {paginatedSongs.map((song) => renderSongRow(song))}
                   </div>
 
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => goToPage(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                    className="gap-1"
-                  >
-                    Next
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
+                  {/* Pagination */}
+                  {totalPages > 1 && (
+                    <div className="flex items-center justify-center gap-2 mt-8">
+                      <Button variant="outline" size="sm" onClick={() => goToPage(currentPage - 1)} disabled={currentPage === 1} className="gap-1">
+                        <ChevronLeft className="h-4 w-4" /> Previous
+                      </Button>
+                      <div className="flex items-center gap-1">
+                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+                          const showPage = page === 1 || page === totalPages || Math.abs(page - currentPage) <= 1;
+                          const showEllipsis = (page === 2 && currentPage > 3) || (page === totalPages - 1 && currentPage < totalPages - 2);
+                          if (showEllipsis && !showPage) return <span key={page} className="px-2 text-muted-foreground">...</span>;
+                          if (!showPage) return null;
+                          return (
+                            <Button key={page} variant={currentPage === page ? "default" : "outline"} size="sm" onClick={() => goToPage(page)} className="w-9 h-9 p-0">
+                              {page}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                      <Button variant="outline" size="sm" onClick={() => goToPage(currentPage + 1)} disabled={currentPage === totalPages} className="gap-1">
+                        Next <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="text-center py-20">
+                  <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
+                    <Music className="w-10 h-10 text-muted-foreground" />
+                  </div>
+                  <h3 className="text-xl font-semibold mb-2">No songs found</h3>
+                  <p className="text-muted-foreground mb-6">
+                    Can't find what you're looking for? Request it!
+                  </p>
+                  <div className="flex gap-3 justify-center">
+                    <Button variant="outline" onClick={clearFilters}>Clear Filters</Button>
+                    <Button asChild>
+                      <Link to="/request">Request a Song</Link>
+                    </Button>
+                  </div>
                 </div>
               )}
             </>
-          ) : (
-            <div className="text-center py-20">
-              <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
-                <Music className="w-10 h-10 text-muted-foreground" />
-              </div>
-              <h3 className="text-xl font-semibold mb-2">No songs found</h3>
-              <p className="text-muted-foreground mb-6">
-                {hasActiveFilters
-                  ? "Can't find what you're looking for? Request it!"
-                  : 'Start by searching for a song or artist'}
-              </p>
-              {hasActiveFilters && (
-                <Button asChild>
-                  <Link to="/request">Request a Song</Link>
-                </Button>
-              )}
-            </div>
           )}
         </div>
       </div>
