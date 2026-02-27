@@ -29,6 +29,23 @@ async function trackLoginLocation(session: Session) {
   }
 }
 
+// Check user roles - extracted to avoid duplication
+async function checkUserRoles(userId: string) {
+  try {
+    const { data } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', userId);
+    const roles = data?.map(r => r.role) || [];
+    return {
+      isAdmin: roles.includes('admin') || roles.includes('super_admin'),
+      isSuperAdmin: roles.includes('super_admin'),
+    };
+  } catch {
+    return { isAdmin: false, isSuperAdmin: false };
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -36,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const hasTrackedLogin = useRef(false);
+  const initDone = useRef(false);
 
   useEffect(() => {
     // Set up auth state listener FIRST
@@ -43,83 +61,72 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async (event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
+        setLoading(false); // Always unblock immediately on any auth event
         
         if (session?.user) {
-          // Track login location on SIGNED_IN event (not on token refresh)
-          if (event === 'SIGNED_IN' && !hasTrackedLogin.current) {
-            hasTrackedLogin.current = true;
+          // Check roles in background - don't block rendering
+          checkUserRoles(session.user.id).then(({ isAdmin: admin, isSuperAdmin: superAdmin }) => {
+            setIsAdmin(admin);
+            setIsSuperAdmin(superAdmin);
             
-            // Check roles first, then conditionally track
-            const { data: rolesData } = await supabase
-              .from('user_roles')
-              .select('role')
-              .eq('user_id', session.user.id);
-            const roles = rolesData?.map(r => r.role) || [];
-            const userIsAdmin = roles.includes('admin') || roles.includes('super_admin');
-            
-            // Clear visitor cookie for admins so their visits are never counted
-            if (userIsAdmin) {
-              localStorage.removeItem('lyrix_visitor_id');
-            } else {
-              trackLoginLocation(session);
+            // Track login location on SIGNED_IN event (not on token refresh)
+            if (event === 'SIGNED_IN' && !hasTrackedLogin.current) {
+              hasTrackedLogin.current = true;
+              
+              // Clear visitor cookie for admins
+              if (admin) {
+                localStorage.removeItem('lyrix_visitor_id');
+              } else {
+                trackLoginLocation(session);
+              }
+              // Show welcome message
+              supabase
+                .from('site_settings')
+                .select('welcome_message')
+                .single()
+                .then(({ data }) => {
+                  toast(data?.welcome_message || 'Welcome back! 👋', { duration: 2000 });
+                });
             }
-            // Show welcome message from site settings
-            supabase
-              .from('site_settings')
-              .select('welcome_message')
-              .single()
-              .then(({ data }) => {
-                toast(data?.welcome_message || 'Welcome back! 👋', { duration: 2000 });
-              });
-          }
-          
-          // Check user roles
-          setTimeout(async () => {
-            const { data } = await supabase
-              .from('user_roles')
-              .select('role')
-              .eq('user_id', session.user.id);
-            const roles = data?.map(r => r.role) || [];
-            setIsAdmin(roles.includes('admin') || roles.includes('super_admin'));
-            setIsSuperAdmin(roles.includes('super_admin'));
-          }, 0);
+          });
         } else {
           setIsAdmin(false);
           setIsSuperAdmin(false);
           hasTrackedLogin.current = false;
         }
-        
-        setLoading(false);
       }
     );
 
-    // THEN check for existing session with a timeout fallback
-    // to prevent auth lock from blocking the entire app on refresh
+    // THEN check for existing session
+    // Use a short timeout to unblock the app quickly if auth hangs
     const sessionTimeout = setTimeout(() => {
-      setLoading(false); // Unblock the app if auth takes too long
-    }, 1500);
+      if (!initDone.current) {
+        initDone.current = true;
+        setLoading(false);
+      }
+    }, 1000);
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      clearTimeout(sessionTimeout);
-      setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        supabase
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', session.user.id)
-          .then(({ data }) => {
-            const roles = data?.map(r => r.role) || [];
-            setIsAdmin(roles.includes('admin') || roles.includes('super_admin'));
-            setIsSuperAdmin(roles.includes('super_admin'));
+      if (!initDone.current) {
+        initDone.current = true;
+        clearTimeout(sessionTimeout);
+        setSession(session);
+        setUser(session?.user ?? null);
+        setLoading(false);
+        
+        if (session?.user) {
+          checkUserRoles(session.user.id).then(({ isAdmin: admin, isSuperAdmin: superAdmin }) => {
+            setIsAdmin(admin);
+            setIsSuperAdmin(superAdmin);
           });
+        }
       }
-      
-      setLoading(false);
     }).catch(() => {
-      clearTimeout(sessionTimeout);
-      setLoading(false);
+      if (!initDone.current) {
+        initDone.current = true;
+        clearTimeout(sessionTimeout);
+        setLoading(false);
+      }
     });
 
     return () => subscription.unsubscribe();
