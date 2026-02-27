@@ -22,7 +22,9 @@ const queryClient = new QueryClient({
       retry: 2,
       retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
       staleTime: 1000 * 60 * 2, // 2 minutes
+      gcTime: 1000 * 60 * 5, // Keep cache for 5 minutes
       networkMode: 'always', // Don't pause queries when offline detection triggers
+      refetchOnWindowFocus: false, // Don't refetch on tab focus to reduce load
     },
   },
 });

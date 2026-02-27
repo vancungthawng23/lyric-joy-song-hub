@@ -97,7 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // to prevent auth lock from blocking the entire app on refresh
     const sessionTimeout = setTimeout(() => {
       setLoading(false); // Unblock the app if auth takes too long
-    }, 3000);
+    }, 1500);
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       clearTimeout(sessionTimeout);
